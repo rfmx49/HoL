@@ -1,7 +1,7 @@
 function computeScore() {
-	//player has just entered a room.
-	userPlayer.score.visible ++;
-	userPlayer.score.fluffCount ++;
+	// player has just entered a room.
+	userPlayer.score.visible++;
+	userPlayer.score.fluffCount++;
 	if (userPlayer.score.fluffCount >= userPlayer.score.fluff) {
 		userPlayer.score.visible = userPlayer.score.actual;
 		if (userPlayer.score.visible > 12) {
@@ -12,34 +12,31 @@ function computeScore() {
 		}
 		userPlayer.score.fluffCount = 0;
 
-		//upateLevel //ui-game-rank
 		displayRank();
-		
+
 		var progressScore = getRank(userPlayer.score.actual);
-		userPlayer.score.percent = (100/(progressScore.nextLvlRooms - progressScore.pastLvlRooms)) * (userPlayer.score.actual - progressScore.pastLvlRooms);
+		userPlayer.score.percent = (100 / (progressScore.nextLvlRooms - progressScore.pastLvlRooms)) * (userPlayer.score.actual - progressScore.pastLvlRooms);
 	}
 	else {
-		userPlayer.score.percent = userPlayer.score.percent + ((100-userPlayer.score.percent)/userPlayer.score.fluff)
-		//show feedback in progress bar
+		userPlayer.score.percent = userPlayer.score.percent + ((100 - userPlayer.score.percent) / userPlayer.score.fluff);
 	}
 	setTimeout(function() {
-		displayScore(userPlayer.score.percent);	
-	}, 250);	
+		displayScore(userPlayer.score.percent);
+	}, 250);
 }
 
 function displayScore(score) {
-	//$( "#ui-game-score" ).html(score);
-	if (Crafty('scoreProgress').length != 0) {
-		Crafty('scoreProgress').updateBarProgress(score);
+	if (typeof hudElements !== 'undefined' && hudElements.scoreFill) {
+		var pct = Math.max(0, Math.min(100, parseFloat(score) || 0)) / 100;
+		var targetW = hudElements.scoreMaxW * pct;
+		HoLEngine.tween(hudElements.scoreFill, { width: targetW }, 200);
 	}
 }
 
 function displayRank() {
 	var rank = getRank(userPlayer.score.actual);
-	//$( "#ui-game-rank" ).html(rank.currentLevel);
 	drawRank(rank.currentLevel);
 
-	//check if rank has changed.
 	if (userPlayer.score.rank != rank.currentLevel) {
 		if (userPlayer.score.rank < 5 && rank.currentLevel >= 5) {
 			awardHint();
@@ -62,59 +59,62 @@ function displayRank() {
 			}
 		}
 	}
-	userPlayer.score.rank = rank.currentLevel;	
+	userPlayer.score.rank = rank.currentLevel;
 }
 
 function awardHint() {
 	var decider = Math.floor(roomRandom() * 2);
-	//console.log(Function.caller)
 	if (decider) {
 		userPlayer.hints.room++;
-		console.log("Room hint awarded")
+		console.log("Room hint awarded");
 		playSound("award_hint");
-		Crafty('btnHintRoomAmt').destroy();
-		//show hint added animation
-		Crafty('btnHintRoom').tween({w: _tileSize*3.5, h: _tileSize*3.5, y: Crafty('btnHintRoom')._y-(_tileSize*3.5/2)}, 200);
-		setTimeout(function() {
-			Crafty('btnHintRoom').tween({w: _tileSize*1.5, h: _tileSize*1.5, y: Crafty('btnHintRoom')._y+(_tileSize*3.5/2)}, 400);
-			setTimeout(function() {
-				updateRoomHints(userPlayer.hints.room);
-			}, 450);
-		}, 350);
+		if (hudElements.btnHintRoomAmt) {
+			hudElements.btnHintRoomAmt.visible = false;
+		}
+		if (hudElements.btnHintRoom) {
+			var btnR = hudElements.btnHintRoom;
+			var origY = btnR.y;
+			HoLEngine.tween(btnR, { width: _tileSize * 2.2, height: _tileSize * 2.2, y: origY - _tileSize * 0.4 }, 200, function() {
+				HoLEngine.tween(btnR, { width: _tileSize * 1.5, height: _tileSize * 1.5, y: origY }, 350, function() {
+					updateRoomHints(userPlayer.hints.room);
+				});
+			});
+		}
 	}
 	else {
 		userPlayer.hints.door++;
-		console.log("Door hint awarded")
+		console.log("Door hint awarded");
 		playSound("award_hint");
-		Crafty('btnHintDoorsAmt').destroy();
-		//show hint added animation
-		Crafty('btnHintDoors').tween({w: _tileSize*3.5, h: _tileSize*3.5, y: Crafty('btnHintDoors')._y-(_tileSize*3.5/2)}, 200);
-		setTimeout(function() {
-			Crafty('btnHintDoors').tween({w: _tileSize*1.5, h: _tileSize*1.5, y: Crafty('btnHintDoors')._y+(_tileSize*3.5/2)}, 400);
-			setTimeout(function() {
-				updateDoorHints(userPlayer.hints.door);
-			}, 450);
-		}, 350);		
+		if (hudElements.btnHintDoorsAmt) {
+			hudElements.btnHintDoorsAmt.visible = false;
+		}
+		if (hudElements.btnHintDoors) {
+			var btnD = hudElements.btnHintDoors;
+			var origYD = btnD.y;
+			HoLEngine.tween(btnD, { width: _tileSize * 2.2, height: _tileSize * 2.2, y: origYD - _tileSize * 0.4 }, 200, function() {
+				HoLEngine.tween(btnD, { width: _tileSize * 1.5, height: _tileSize * 1.5, y: origYD }, 350, function() {
+					updateDoorHints(userPlayer.hints.door);
+				});
+			});
+		}
 	}
 }
 
 function getRank(rooms) {
-	//genereate degrees list
-	//rooms = max
 	var nextLvl = {};
 	if (rooms <= 2) {
-		nextLvl = {currentLevel: 1, nextLvlRooms: 3, difference: 3 - rooms, pastLvlRooms: 0}
+		nextLvl = { currentLevel: 1, nextLvlRooms: 3, difference: 3 - rooms, pastLvlRooms: 0 };
 		return nextLvl;
 	}
 	else if (rooms <= 4) {
-		nextLvl = {currentLevel: 2, nextLvlRooms: 5, difference: 5 - rooms, pastLvlRooms: 3}
+		nextLvl = { currentLevel: 2, nextLvlRooms: 5, difference: 5 - rooms, pastLvlRooms: 3 };
 		return nextLvl;
 	}
 	else if (rooms == 0) {
-		nextLvl = {currentLevel: 0, nextLvlRooms: 1, difference: 1, pastLvlRooms: 0}
+		nextLvl = { currentLevel: 0, nextLvlRooms: 1, difference: 1, pastLvlRooms: 0 };
 		return nextLvl;
 	}
-	var degree = []
+	var degree = [];
 	degree[1] = 1;
 	degree[2] = 3;
 	var max = false;
@@ -122,58 +122,109 @@ function getRank(rooms) {
 	var level = 3;
 	var pastLvlRooms = 5;
 	while (max == false) {
-		weight = 0.1*Math.pow(0.924,(level-3));
-		degree[level]=degree[level-1]+((degree[level-1]-degree[level-2])*(1+weight));
-		//console.log("Checking Level: " + level + " rooms this level: " + degree[level] + " our rooms: " + rooms + " Weight: " + weight);
+		weight = 0.1 * Math.pow(0.924, (level - 3));
+		degree[level] = degree[level - 1] + ((degree[level - 1] - degree[level - 2]) * (1 + weight));
 		if (Math.round(degree[level]) > rooms) {
 			console.log('level is ' + (level - 1));
-			nextLvl = {currentLevel: level-1, nextLvlRooms: Math.round(degree[level]), difference: Math.round(degree[level]) - rooms, pastLvlRooms: pastLvlRooms}
+			nextLvl = { currentLevel: level - 1, nextLvlRooms: Math.round(degree[level]), difference: Math.round(degree[level]) - rooms, pastLvlRooms: pastLvlRooms };
 			return nextLvl;
-			max = true;
 		}
 		pastLvlRooms = Math.round(degree[level]);
-		level++
+		level++;
 	}
 }
 
-//HighScores
 function saveHighScores() {
 	var score = [];
-	score.push({seed: gameSeed, score: userPlayer.score.actual,rank: getRank(userPlayer.score.actual).currentLevel, date: "date"});
-	score.sort(function(a,b){return b.score-a.score});
+	score.push({ seed: gameSeed, score: userPlayer.score.actual, rank: getRank(userPlayer.score.actual).currentLevel, date: "date" });
+	score.sort(function(a, b) { return b.score - a.score; });
 }
 
 function initScore() {
-	Crafty.e('2D, ' + renderEngine + ', ProgressBar, scoreProgress')
-		.attr({ x: Crafty('headerPlaceholder')._x, y: Crafty('headerPlaceholder')._y, w: _tileSize*6, h: _tileSize*0.75, z: 2500})
-		// progressBar(Number maxValue, Boolean flipDirection, String emptyColor, String filledColor)
-		.progressBar(100, false, "transparent", "343fbc");
-	//Crafty('scoreProgress').updateBarProgress(50);
-	Crafty.e('2D, ' + renderEngine + ', score_progress, scoreBorder')
-		.attr({ x: Crafty('headerPlaceholder')._x, y: Crafty('headerPlaceholder')._y, w: _tileSize*6, h: _tileSize*0.75, z: 2501});
+	var x = hudElements.headerX;
+	var y = hudElements.headerY;
+	var w = _tileSize * 6;
+	var h = _tileSize * 0.75;
 
-	Crafty(Crafty("scoreProgress")[0]).attach(Crafty("scoreBorder"));
-	//Draw initial rank
+	var scoreContainer = new PIXI.Container();
+	scoreContainer.x = x;
+	scoreContainer.y = y;
+	HoLEngine.layers.hud.addChild(scoreContainer);
+	hudElements.scoreContainer = scoreContainer;
+
+	var bg = new PIXI.Graphics();
+	bg.beginFill(0x0b0c12, 0.75);
+	bg.drawRect(4, 4, w - 8, h - 8);
+	bg.endFill();
+	scoreContainer.addChild(bg);
+
+	var fill = new PIXI.Graphics();
+	fill.beginFill(0x343fbc, 1);
+	fill.drawRect(0, 0, w, h);
+	fill.endFill();
+	fill.width = 0;
+	scoreContainer.addChild(fill);
+	hudElements.scoreFill = fill;
+	hudElements.scoreMaxW = w;
+
+	var border = new PIXI.Sprite(HoLEngine.textures.score_progress || PIXI.Texture.WHITE);
+	border.width = w;
+	border.height = h;
+	scoreContainer.addChild(border);
+	hudElements.scoreBorder = border;
+
 	drawRank(1);
 }
 
 function drawRank(rank) {
-	if (Crafty("rankBody").length != 0) { Crafty("rankBody").destroy(); }
-	var rankColours = ["#E9E74A","#EE5E9F","#FFDD2A","#F59DB9","#F9A55B","#D0E17D","#36A9CE","#EF5AA1","#AE86BC","#FFDF25","#56C4E8","#D0E068","#CD9EC0","#ED839D","#FFE476","#CDDD73","#F35F6D","#FAA457","#35BEB7","#D189B9","#99C7BC","#89B18C","#738FA7","#8A8FA3","#82ACB8","#F9D6AC","#E9B561","#E89132","#DA7527","#DEAC2F","#BAB7A9","#BFB4AF","#CDC4C1","#CFB69E","#D0AD87"];
-	var drawPostion = {x: Crafty('scoreProgress')._x+(_tileSize*.5), y: Crafty('scoreProgress')._y-(Crafty('scoreProgress')._y*0), w: (_tileSize*.75), h: (_tileSize*.75), z: 2502};
-	tempRank = rank;
-	tempRank = String(tempRank);
-	tempRank=parseInt(tempRank.substring(tempRank.length-2,tempRank.length));
-	var rankColour = rankColours[Math.round(tempRank/2.5)];
-	//Sticky note border
-	Crafty.e('2D, DOM, Color, rankBorder').attr({x: (drawPostion.x-2), y: drawPostion.y-2, w: drawPostion.w+4, h: drawPostion.h+4, z: 2503}).color("#000000");
-	//Sticky note body
-	Crafty.e('2D, DOM, Color, rankBody').attr({x: (drawPostion.x), y: drawPostion.y, w: drawPostion.w, h: drawPostion.h, z: 2504}).color(rankColour);
-	//Sticky note sticky pad
-	Crafty.e('2D, DOM, Color, rankGlue').attr({x: (drawPostion.x), y: drawPostion.y, w: drawPostion.w, h: drawPostion.h, z: 2505}).color("#000000",.1);
-	Crafty.e('2D, DOM, Text, rankNumber').attr({x: (drawPostion.x)+(drawPostion.w*.0425), y: drawPostion.y+(drawPostion.h*.15), w: drawPostion.w, h: drawPostion.h, z: 2506}).text(rank)
-	Crafty('rankNumber').textFont({weight: 'bold', family: '1942_report1942_report', size: _tileSize*.6 + 'px'})
-	Crafty(Crafty("rankBody")[0]).attach(Crafty("rankBorder"));
-	Crafty(Crafty("rankBody")[0]).attach(Crafty("rankGlue"));
-	Crafty(Crafty("rankBody")[0]).attach(Crafty("rankNumber"));
+	if (!hudElements.scoreContainer) return;
+	if (hudElements.rankContainer) {
+		hudElements.scoreContainer.removeChild(hudElements.rankContainer);
+		hudElements.rankContainer.destroy({ children: true });
+	}
+
+	var rankColours = [0xE9E74A, 0xEE5E9F, 0xFFDD2A, 0xF59DB9, 0xF9A55B, 0xD0E17D, 0x36A9CE, 0xEF5AA1, 0xAE86BC, 0xFFDF25, 0x56C4E8, 0xD0E068, 0xCD9EC0, 0xED839D, 0xFFE476, 0xCDDD73, 0xF35F6D, 0xFAA457, 0x35BEB7, 0xD189B9, 0x99C7BC, 0x89B18C, 0x738FA7, 0x8A8FA3, 0x82ACB8, 0xF9D6AC, 0xE9B561, 0xE89132, 0xDA7527, 0xDEAC2F, 0xBAB7A9, 0xBFB4AF, 0xCDC4C1, 0xCFB69E, 0xD0AD87];
+	var tempRank = String(rank);
+	tempRank = parseInt(tempRank.substring(tempRank.length - 2, tempRank.length), 10);
+	var rankColour = rankColours[Math.round(tempRank / 2.5)] || 0xE9E74A;
+
+	var rw = _tileSize * 0.75;
+	var rh = _tileSize * 0.75;
+	var rx = _tileSize * 0.5;
+	var ry = 0;
+
+	var rc = new PIXI.Container();
+	rc.x = rx;
+	rc.y = ry;
+	hudElements.scoreContainer.addChild(rc);
+	hudElements.rankContainer = rc;
+
+	var border = new PIXI.Graphics();
+	border.beginFill(0x000000, 1);
+	border.drawRect(-2, -2, rw + 4, rh + 4);
+	border.endFill();
+	rc.addChild(border);
+
+	var body = new PIXI.Graphics();
+	body.beginFill(rankColour, 1);
+	body.drawRect(0, 0, rw, rh);
+	body.endFill();
+	rc.addChild(body);
+
+	var glue = new PIXI.Graphics();
+	glue.beginFill(0x000000, 0.12);
+	glue.drawRect(0, 0, rw, rh * 0.22);
+	glue.endFill();
+	rc.addChild(glue);
+
+	var txt = new PIXI.Text(String(rank), {
+		fontFamily: 'WarenhausTypenhebelStandard, Georgia, serif',
+		fontSize: Math.max(12, Math.round(_tileSize * 0.5)),
+		fontWeight: 'bold',
+		fill: 0x111111
+	});
+	txt.anchor.set(0.5);
+	txt.x = rw / 2;
+	txt.y = rh / 2 + 2;
+	rc.addChild(txt);
 }

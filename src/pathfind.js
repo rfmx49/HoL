@@ -27,8 +27,9 @@ function pathFindFireRoute() {
 	}
 	
 	var endPos = {xtile:(x),ytile:(y)}; //tile where click was made
-	endPos.x = Crafty('Tile' + y + '_' + x)._x
-	endPos.y = Crafty('Tile' + y + '_' + x)._y
+	var endTile = HoLEngine.roomTiles[y + '_' + x];
+	endPos.x = endTile ? endTile._x : x * _tileSize;
+	endPos.y = endTile ? endTile._y : y * _tileSize;
 	endPos.type = "f";
 	if (floorMap[endPos.ytile][(endPos.xtile)].substring(0,1) == "d"){
 		endPos.inFront = getInFront("door",endPos.ytile,endPos.xtile)
@@ -185,8 +186,9 @@ function pathFindFireRoute() {
 				return objectMap;
 			}	
 			endPos = {xtile:(x),ytile:(y)}; //tile where door is same as above
-			endPos.x = Crafty('Tile' + y + '_' + x)._x
-			endPos.y = Crafty('Tile' + y + '_' + x)._y
+			var nextTile = HoLEngine.roomTiles[y + '_' + x];
+			endPos.x = nextTile ? nextTile._x : x * _tileSize;
+			endPos.y = nextTile ? nextTile._y : y * _tileSize;
 			endPos.type = "d";
 			endPos.inFront = getInFront("door",endPos.ytile,endPos.xtile)
 			console.log(endPos);
@@ -200,9 +202,9 @@ function pathFindFireRoute() {
 	}
 };
 
-function easyStarPathFind(id, x, y, queue) {
-	var currentPos = {x: (Crafty(id)._x),y:(Crafty(id)._y),rotation:(Crafty(id)._rotation),type:"f"};
-	tileFound = getFloorTile(currentPos.x,currentPos.y);
+function easyStarPathFind(playerEnt, x, y, queue) {
+	var currentPos = {x: playerEnt.x, y: playerEnt.y, rotation: playerEnt.rotation, type: "f"};
+	tileFound = getFloorTile(currentPos.x, currentPos.y);
 	//console.log(tileFound);
 	if (tileFound === false) {
 		//console.log("cannot get players tile");
@@ -242,44 +244,32 @@ function easyStarPathFind(id, x, y, queue) {
 		    console.log("Path was not found.");
 		} 
 		else {
-		    //console.log("Path was found. The first Point is " + path[0].x + " " + path[0].y);
 		    for (var pathNode = 1; pathNode < path.length; pathNode++) {
-				//get direction of travel by comparing previous point to the current point.
-				//pathNode[current] is less than pathNode[previous]
-				//Y going UP 	0 degrees
-				//X going LEFT	270 degrees
-				//pathNode[current] is greater than pathNode[previous]
-				//Y going DOWN 	180 degrees
-				//X going RIGHT	90 degrees
 				if (path[pathNode].y < path[pathNode-1].y) {
-					//going up as next nodes y value is less.
 					currentPos.rotation = 0;
 				}
 				else if (path[pathNode].y > path[pathNode-1].y) {
-					//going down as next nodes y value is more.
 					currentPos.rotation = 180;
 				}
 				else if (path[pathNode].x < path[pathNode-1].x) {
-					//going left as next nodes x value is less.
 					currentPos.rotation = 270;
 				}
 				else if (path[pathNode].x > path[pathNode-1].x) {
-					//going right as next nodes x value is more.
 					currentPos.rotation = 90;
 				}
 				else { console.log('not moving at all something is up') }
 				//get tile type (is it a door)
 				currentPos.type = floorMap[path[pathNode].y][(path[pathNode].x)].substring(0,1)
 				//get actual x/y
-				currentPos.x = Crafty('Tile' + (path[pathNode].y) + '_' + (path[pathNode].x))._x;
-				currentPos.y = Crafty('Tile' + (path[pathNode].y) + '_' + (path[pathNode].x))._y;
+				var pTile = HoLEngine.roomTiles[(path[pathNode].y) + '_' + (path[pathNode].x)];
+				currentPos.x = pTile ? pTile._x : path[pathNode].x * _tileSize;
+				currentPos.y = pTile ? pTile._y : path[pathNode].y * _tileSize;
 				//Add node
-				Crafty(id).nodePath.push({x:currentPos.x,y:currentPos.y,rotation:currentPos.rotation,type:currentPos.type,xtile: path[pathNode].x, ytile: path[pathNode].y});
+				playerEnt.nodePath.push({x:currentPos.x,y:currentPos.y,rotation:currentPos.rotation,type:currentPos.type,xtile: path[pathNode].x, ytile: path[pathNode].y});
 		    }
-		    if (Crafty(id).nodePath.length > 0) {
-				if (queue == Crafty(id).movementQueue) {
-					//console.log(Crafty(id).nodePath);
-					Crafty(id).playTween();
+		    if (playerEnt.nodePath.length > 0) {
+				if (queue == playerEnt.movementQueue) {
+					playerEnt.playTween();
 				}
 			}
 		}

@@ -19,23 +19,21 @@ function getEvent() {
 }
 
 function testCheckEvent(times) {
-	for (var i = 0;i < times;i++) {
+	for (var i = 0; i < times; i++) {
 		checkEvent(i);
 	}
 }
 
 function theDarknessInit() {
-	Crafty.e('darkness, 2D,' + renderEngine + ', Color, Tween').attr({x: -10-Crafty.viewport.x, y: -10-Crafty.viewport.y, w: 10+Crafty.viewport.width, h: 10+Crafty.viewport.height, alpha: 0,z: 1000}).color('#000000')
+	HoLEngine.atmosphere.darknessLevel = 0.08;
+	HoLEngine.setAtmosphereEnabled(true);
 }
 
 function theDarkness() {
-	/*//will get darker as play goes further from center room. based on x/y values
-	var currentRoomPos = rooms[currentRoom].pos;
-	var distance = pythagorean(currentRoomPos.x, currentRoomPos.y);*/
-	//will get darker as number of turns increase
-	var darknessLevel = ((userPlayer.turns-1)*userPlayer.turns^1.025)/1750;
-	if (darknessLevel > .75) { 
-		darknessLevel=Math.random() * (.8 - .25) + .25;
+	// Gets darker and more unstable as turns increase
+	var darknessLevel = ((userPlayer.turns - 1) * (userPlayer.turns ^ 1.025)) / 1750;
+	if (darknessLevel > 0.85) {
+		darknessLevel = Math.random() * (0.85 - 0.35) + 0.35;
 	}
-	Crafty('darkness').alpha=darknessLevel;	
+	HoLEngine.atmosphere.darknessLevel = Math.max(0.08, Math.min(0.92, darknessLevel));
 }

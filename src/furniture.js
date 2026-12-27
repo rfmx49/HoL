@@ -28,6 +28,40 @@ function getFreeFloorSpace() {
 	}	
 }
 
+function placeFurnitureSprite(texKey, gridX, gridY, w, h, rotDeg, customPivotHalfTile, flipY) {
+	if (!HoLEngine.roomContainer) return null;
+	var sp = new PIXI.Sprite(HoLEngine.textures[texKey] || PIXI.Texture.WHITE);
+	sp.width = w;
+	sp.height = h;
+	sp.zIndex = 35;
+	if (customPivotHalfTile) {
+		sp.anchor.set(0.25, 0.5);
+		sp.x = gridX + _tileSize / 2;
+		sp.y = gridY + _tileSize / 2;
+	} else if (rotDeg !== null && typeof rotDeg !== 'undefined') {
+		sp.anchor.set(0.5);
+		sp.x = gridX + w / 2;
+		sp.y = gridY + h / 2;
+	} else {
+		sp.anchor.set(0);
+		sp.x = gridX;
+		sp.y = gridY;
+	}
+	if (rotDeg) {
+		sp.angle = rotDeg;
+	}
+	if (flipY) {
+		sp.scale.y = -Math.abs(sp.scale.y);
+	}
+	HoLEngine.roomContainer.addChild(sp);
+	return sp;
+}
+
+function tileCoord(r, c) {
+	var t = HoLEngine.roomTiles[r + '_' + c];
+	return { x: t ? t._x : c * _tileSize, y: t ? t._y : r * _tileSize };
+}
+
 function placeFurniture() {
 	var roomVariants = 1;
 	var placementFound = false;
@@ -130,10 +164,6 @@ function placeFurniture() {
 					else if (roomVariant == 1) {
 						placementFound = true;
 						furnitureVariant = Math.floor(furnitureRandom() * furniture1x1Variants) + 1
-						Crafty.e('TileOpen' + row + '_' + col + ', furnitureMap , 1_' + roomColour + '_1x1_' + furnitureVariant)
-							.attr({y: Crafty('Tile' + row + '_' + col)._y, x: Crafty('Tile' + row + '_' + col)._x, w: _tileSize, h: _tileSize, xTile: col, yTile: row});
-						Crafty(Crafty('FloorGround')[0]).attach(Crafty('TileOpen' + row + '_' + col));
-						Crafty('TileOpen' + row + '_' + col).origin('center');
 						objectMap[row][col] = "T";
 						//better rotating
 						var betterRotation = 0;
@@ -173,8 +203,8 @@ function placeFurniture() {
 								}
 							}
 						}
-						Crafty('TileOpen' + row + '_' + col).rotation = betterRotation;
-						
+						var tc1 = tileCoord(row, col);
+						placeFurnitureSprite('1_' + roomColour + '_1x1_' + furnitureVariant, tc1.x, tc1.y, _tileSize, _tileSize, betterRotation);
 					}
 					else if (roomVariant == 2) {
 						placementFound = true;
@@ -207,10 +237,6 @@ function placeFurniture() {
 						if (furnitureRotation != "") {
 							if (furnitureRotation == "E") {
 								furnitureVariant = Math.floor(furnitureRandom() * furniture1x2Variants) + 1
-								Crafty.e('TileOpen' + row + '_' + col + ', furnitureMap , 1_' + roomColour + '_1x2_' + furnitureVariant)
-									.attr({y: Crafty('Tile' + row + '_' + col)._y, x: Crafty('Tile' + row + '_' + col)._x, w: _tileSize*2, h: _tileSize, xTile: col, yTile: row});
-								Crafty(Crafty('FloorGround')[0]).attach(Crafty('TileOpen' + row + '_' + col));
-								Crafty('TileOpen' + row + '_' + col).origin("center");
 								//block off tiles
 								objectMap[row][col] = "T";
 								objectMap[row][col+1] = "T";
@@ -230,10 +256,10 @@ function placeFurniture() {
 										}
 									}
 								}
-								Crafty('TileOpen' + row + '_' + col).rotation = betterRotation;
+								var tcE = tileCoord(row, col);
+								placeFurnitureSprite('1_' + roomColour + '_1x2_' + furnitureVariant, tcE.x, tcE.y, _tileSize*2, _tileSize, betterRotation);
 								//set tiles infront to be open if notheing there already
 								if (betterRotation == 0) {
-									//South should be left open
 									if (!(typeof objectMap[row+1][col] === 'undefined')) {	
 										if (objectMap[row+1][col] == "o") {
 											objectMap[row+1][col] == "FR";
@@ -246,10 +272,8 @@ function placeFurniture() {
 											floorMap[row+1][col+1] == "FR";
 										}
 									}
-									
 								}
 								else if (betterRotation == 180) {
-									//North should be left open
 									if (!(typeof objectMap[row+1][col] === 'undefined')) {	
 										if (objectMap[row-1][col] == "o") {
 											objectMap[row-1][col] == "FR";
@@ -263,14 +287,9 @@ function placeFurniture() {
 										}
 									}
 								}
-																
 							}
 							else if (furnitureRotation == "W") {
 								furnitureVariant = Math.floor(furnitureRandom() * furniture1x2Variants) + 1
-								Crafty.e('TileOpen' + row + '_' + col + ', furnitureMap , 1_' + roomColour + '_1x2_' + furnitureVariant)
-									.attr({y: Crafty('Tile' + row + '_' + col)._y, x: Crafty('Tile' + row + '_' + (col-1))._x, w: _tileSize*2, h: _tileSize, xTile: col, yTile: row});
-								Crafty(Crafty('FloorGround')[0]).attach(Crafty('TileOpen' + row + '_' + col));
-								Crafty('TileOpen' + row + '_' + col).origin("center");
 								objectMap[row][col] = "T";
 								objectMap[row][col-1] = "T";
 								floorMap[row][col-1] = "o";
@@ -289,11 +308,10 @@ function placeFurniture() {
 										}
 									}
 								}
-								Crafty('TileOpen' + row + '_' + col).rotation = betterRotation;
+								var tcW = tileCoord(row, col - 1);
+								placeFurnitureSprite('1_' + roomColour + '_1x2_' + furnitureVariant, tcW.x, tcW.y, _tileSize*2, _tileSize, betterRotation);
 
-								//set tiles infront to be open if notheing there already
 								if (betterRotation == 0) {
-									//South should be left open
 									if (!(typeof objectMap[row+1][col] === 'undefined')) {	
 										if (objectMap[row+1][col] == "o") {
 											objectMap[row+1][col] == "FR";
@@ -306,10 +324,8 @@ function placeFurniture() {
 											floorMap[row+1][col-1] == "FR";
 										}
 									}
-									
 								}
 								else if (betterRotation == 180) {
-									//North should be left open
 									if (!(typeof objectMap[row+1][col] === 'undefined')) {	
 										if (objectMap[row-1][col] == "o") {
 											objectMap[row-1][col] == "FR";
@@ -323,20 +339,12 @@ function placeFurniture() {
 										}
 									}
 								}
-								
 							}
 							else if (furnitureRotation == "N") {
-
 								furnitureVariant = Math.floor(furnitureRandom() * furniture1x2Variants) + 1
-								Crafty.e('TileOpen' + row + '_' + col + ', furnitureMap , 1_' + roomColour + '_1x2_' + furnitureVariant)
-									.attr({y: Crafty('Tile' + row + '_' + col)._y, x: Crafty('Tile' + row + '_' + col)._x, w: _tileSize*2, h: _tileSize, xTile: col, yTile: row});
-								Crafty(Crafty('FloorGround')[0]).attach(Crafty('TileOpen' + row + '_' + col));
-								Crafty('TileOpen' + row + '_' + col).origin(_tileSize/2,_tileSize/2);
-								//block off tiles
 								objectMap[row][col] = "T";
 								objectMap[row-1][col] = "T";
 								floorMap[row-1][col] = "o";
-								Crafty('TileOpen' + row + '_' + col).rotation = 270;
 
 								//better Rotation
 								var betterRotation = 270;
@@ -352,17 +360,11 @@ function placeFurniture() {
 										}
 									}
 								}
-								if (betterRotation == 270) { Crafty('TileOpen' + row + '_' + col).flip('Y'); }
-
+								var tcN = tileCoord(row, col);
+								placeFurnitureSprite('1_' + roomColour + '_1x2_' + furnitureVariant, tcN.x, tcN.y, _tileSize*2, _tileSize, 270, true, betterRotation == 270);
 							}
 							else if (furnitureRotation == "S") {
 								furnitureVariant = Math.floor(furnitureRandom() * furniture1x2Variants) + 1
-								Crafty.e('TileOpen' + row + '_' + col + ', furnitureMap , 1_' + roomColour + '_1x2_' + furnitureVariant)
-									.attr({y: Crafty('Tile' + row + '_' + col)._y, x: Crafty('Tile' + row + '_' + col)._x, w: _tileSize*2, h: _tileSize, xTile: col, yTile: row});
-								Crafty(Crafty('FloorGround')[0]).attach(Crafty('TileOpen' + row + '_' + col));
-								Crafty('TileOpen' + row + '_' + col).origin(_tileSize/2,_tileSize/2);
-								//block off tiles
-								Crafty('TileOpen' + row + '_' + col).rotation = 90;
 								objectMap[row][col] = "T";
 								objectMap[row+1][col] = "T";
 								floorMap[row+1][col] = "o";
@@ -381,7 +383,8 @@ function placeFurniture() {
 										}
 									}
 								}
-								if (betterRotation == 90) { Crafty('TileOpen' + row + '_' + col).flip('Y'); }
+								var tcS = tileCoord(row, col);
+								placeFurnitureSprite('1_' + roomColour + '_1x2_' + furnitureVariant, tcS.x, tcS.y, _tileSize*2, _tileSize, 90, true, betterRotation == 90);
 							}
 						}
 					}
@@ -422,9 +425,8 @@ function placeFurniture() {
 						if (furnitureRotation != "") {
 							if (furnitureRotation == "SE") {
 								furnitureVariant = Math.floor(furnitureRandom() * furniture2x2Variants) + 1
-								Crafty.e('TileOpen' + row + '_' + col + ', furnitureMap , 1_' + roomColour + '_2x2_' + furnitureVariant)
-									.attr({y: Crafty('Tile' + row + '_' + col)._y, x: Crafty('Tile' + row + '_' + col)._x, w: _tileSize*2, h: _tileSize*2, xTile: col, yTile: row});
-								Crafty(Crafty('FloorGround')[0]).attach(Crafty('TileOpen' + row + '_' + col));
+								var tcSE = tileCoord(row, col);
+								placeFurnitureSprite('1_' + roomColour + '_2x2_' + furnitureVariant, tcSE.x, tcSE.y, _tileSize*2, _tileSize*2, null);
 								//add computer test
 								addComputer(row, col, 0, furnitureVariant);
 								//block off tiles
@@ -439,11 +441,8 @@ function placeFurniture() {
 							}
 							else if (furnitureRotation == "SW") {
 								furnitureVariant = Math.floor(furnitureRandom() * furniture2x2Variants) + 1
-								Crafty.e('TileOpen' + row + '_' + col + ', furnitureMap , 1_' + roomColour + '_2x2_' + furnitureVariant)
-									.attr({y: Crafty('Tile' + row + '_' + col)._y, x: Crafty('Tile' + row + '_' + (col-1))._x, w: _tileSize*2, h: _tileSize*2, xTile: col, yTile: row});
-								Crafty(Crafty('FloorGround')[0]).attach(Crafty('TileOpen' + row + '_' + col));
-								Crafty('TileOpen' + row + '_' + col).origin("center");
-								Crafty('TileOpen' + row + '_' + col).rotation = 180;
+								var tcSW = tileCoord(row, col - 1);
+								placeFurnitureSprite('1_' + roomColour + '_2x2_' + furnitureVariant, tcSW.x, tcSW.y, _tileSize*2, _tileSize*2, 180);
 								//add computer test
 								addComputer(row, col, 180, furnitureVariant);
 								objectMap[row][col] = "T";
@@ -455,13 +454,9 @@ function placeFurniture() {
 								floorMap[row+1][col] = "o";
 							}
 							else if (furnitureRotation == "NE") {
-
 								furnitureVariant = Math.floor(furnitureRandom() * furniture2x2Variants) + 1
-								Crafty.e('TileOpen' + row + '_' + col + ', furnitureMap , 1_' + roomColour + '_2x2_' + furnitureVariant)
-									.attr({y: Crafty('Tile' + (row-1) + '_' + col)._y, x: Crafty('Tile' + row + '_' + col)._x, w: _tileSize*2, h: _tileSize*2, xTile: col, yTile: row});
-								Crafty(Crafty('FloorGround')[0]).attach(Crafty('TileOpen' + row + '_' + col));
-								Crafty('TileOpen' + row + '_' + col).origin('center');
-								Crafty('TileOpen' + row + '_' + col).rotation = 270;
+								var tcNE = { x: tileCoord(row, col).x, y: tileCoord(row - 1, col).y };
+								placeFurnitureSprite('1_' + roomColour + '_2x2_' + furnitureVariant, tcNE.x, tcNE.y, _tileSize*2, _tileSize*2, 270);
 								//add computer test
 								addComputer(row, col, 270, furnitureVariant);
 								//block off tiles
@@ -476,11 +471,8 @@ function placeFurniture() {
 							}
 							else if (furnitureRotation == "NW") {
 								furnitureVariant = Math.floor(furnitureRandom() * furniture2x2Variants) + 1
-								Crafty.e('TileOpen' + row + '_' + col + ', furnitureMap , 1_' + roomColour + '_2x2_' + furnitureVariant)
-									.attr({y: Crafty('Tile' + (row-1) + '_' + col)._y, x: Crafty('Tile' + row + '_' + (col-1))._x, w: _tileSize*2, h: _tileSize*2, xTile: col, yTile: row});
-								Crafty(Crafty('FloorGround')[0]).attach(Crafty('TileOpen' + row + '_' + col));
-								Crafty('TileOpen' + row + '_' + col).origin('center');
-								Crafty('TileOpen' + row + '_' + col).rotation = 90;
+								var tcNW = { x: tileCoord(row, col - 1).x, y: tileCoord(row - 1, col).y };
+								placeFurnitureSprite('1_' + roomColour + '_2x2_' + furnitureVariant, tcNW.x, tcNW.y, _tileSize*2, _tileSize*2, 90);
 								//add computer test
 								addComputer(row, col, 90, furnitureVariant);
 								//block off tiles
@@ -502,23 +494,7 @@ function placeFurniture() {
 }
 
 function debugHideFreeFloorSpace() {
-	var rows = objectMap.length;
-	var cols;
-	var variant;
-	//fix centering
-	
-	for (var row = 0; row < rows; row++) {
-		cols = objectMap[row].length;
-		for (var col = 0; col < cols; col++) {
-			if (objectMap[row][col] == "o") {
-				variant = Math.floor(roomRandom() * 5) + 1
-				Crafty.e('TileOpen' + row + '_' + col + ', ' + renderEngine + ', junk_' + variant)
-					.attr({y: Crafty('Tile' + row + '_' + col)._y, x: Crafty('Tile' + row + '_' + col)._x, w: _tileSize, h: _tileSize, xTile: col, yTile: row});
-				tileName = 'TileOpen' + row + '_' + col
-				Crafty(Crafty('FloorGround')[0]).attach(Crafty('TileOpen' + row + '_' + col));
-			}
-		}
-	}	
+	// Legacy debug helper
 }
 
 function addComputer(row, col, furnR, furnV) {
@@ -550,7 +526,6 @@ function addComputer(row, col, furnR, furnV) {
 					}
 					break;
 				case 270:
-					//rowMod++;
 					if (furnV == 2) {
 						rotMod = rotMod + 180;
 						rowMod--;
@@ -558,11 +533,9 @@ function addComputer(row, col, furnR, furnV) {
 					break;
 			}	
 
-			Crafty.e('TileOpenComputer' + row + '_' + col + ', furnitureMap , furn_computer')
-				.attr({y: Crafty('Tile' + (row + rowMod) + '_' + (col + colMod))._y, x: Crafty('Tile' + (row + rowMod) + '_' + (col + colMod))._x, w: _tileSize*1, h: _tileSize*1, xTile: (col + colMod), yTile: (row + rowMod)});
-			Crafty(Crafty('FloorGround')[0]).attach(Crafty('TileOpenComputer' + row + '_' + col));
-			Crafty('TileOpenComputer' + row + '_' + col).origin('center');
-			Crafty('TileOpenComputer' + row + '_' + col).rotation = (furnR + rotMod);
+			var tcComp = tileCoord(row + rowMod, col + colMod);
+			var compSprite = placeFurnitureSprite('furn_computer', tcComp.x, tcComp.y, _tileSize, _tileSize, furnR + rotMod);
+			if (compSprite) compSprite.zIndex = 36;
 		}
 	}
 }

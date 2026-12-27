@@ -2,12 +2,9 @@ function generateRoom() {
 	originDoors = [];
 	objectMap = [[]];
 	floorMap = null;
-	//console.log("clear")
-	Crafty('FloorGround').destroy();
+	HoLEngine.clearWorld();
+	playerEntity = null;
 	var firstRoom = false;
-	if ((typeof (Crafty('PlayerCharacter')[0]) != "undefined")) { 
-		Crafty(Crafty('PlayerCharacter')[0]).destroy();
-	}
 	var existingRoom = checkRoom(userPlayer.pos.x,userPlayer.pos.y,userPlayer.pos.z);
 	////console.log("EXISTING room STATUS == " + existingRoom + " " + (existingRoom == false) + (typeof existingRoom =="boolean"));
 	if (originDoorSuccess) {
@@ -184,7 +181,7 @@ function generateRoom() {
 		gameSeed = gameSeed + "x";
 		userPlayer = new playerObj;
 		rooms = [];
-		Crafty.scene("Game");
+		startGameScene();
 		return false;	
 	}
 	else {
@@ -201,37 +198,32 @@ function generateRoom() {
 }
 
 function centerRoom(){
-	if (floorMap[0].length % 2 === 0) {
-		Crafty('FloorGround').x = centerPoint._x;//+ (_tileSize/2); // This will center the room but movement is then broken :(
-	}
-	else {
-		Crafty('FloorGround').x = centerPoint._x
-	}
-	Crafty('FloorGround').y = centerPoint._y
+	if (!HoLEngine.roomContainer || !floorMap || !floorMap[0]) return;
+	var roomW = floorMap[0].length * _tileSize;
+	var roomH = floorMap.length * _tileSize;
+	HoLEngine.roomContainer.pivot.set(roomW / 2, roomH / 2);
+	HoLEngine.roomContainer.x = HoLEngine.getWidth() / 2;
+	HoLEngine.roomContainer.y = HoLEngine.getHeight() / 2;
 }
 
 function setDoor(tileX, tileY){
 	var createdDoor = rooms[currentRoom].doors.push(new Door(lastPos.x,lastPos.y,lastPos.z,tileX,tileY,rooms[lastRoom].doors[lastDoor].style));
-	//set door style to previous door and update floormap
+	var oldTile = HoLEngine.roomTiles[tileY + '_' + tileX];
+	var offsetDoor = oldTile ? oldTile.offset : {x: 0, y: 0};
+	var tileRotation = oldTile ? oldTile.sprite.angle : 0;
+	if (oldTile && oldTile.sprite && oldTile.sprite.parent) {
+		oldTile.sprite.parent.removeChild(oldTile.sprite);
+		oldTile.sprite.destroy();
+	}
 
-	var offsetDoor = Crafty('Tile' + tileY + '_' + tileX).offset;
-	var tileRotation = Crafty('Tile' + tileY + '_' + tileX).rotation;
-	Crafty('Tile' + tileY + '_' + tileX).destroy();
-	
-	//Door creation
-	style = floorMap[tileY][tileX].substring(3,2)
-	Crafty.e('Tile' + tileY + '_' + tileX +', floorMap, doorSprite' + rooms[lastRoom].doors[lastDoor].style + '_reel, wallDoorAnimate')
-		.attr({y: tileY*_tileSize, x: tileX*_tileSize, w: _tileSize, h: _tileSize, xTile: tileX, yTile: tileY});
+	var doorStyle = rooms[lastRoom].doors[lastDoor].style;
+	var doorTile = createDoorEntity(tileY, tileX, doorStyle, tileRotation, offsetDoor);
+	HoLEngine.roomContainer.addChild(doorTile.sprite);
+	HoLEngine.roomTiles[tileY + '_' + tileX] = doorTile;
 
-	Crafty(Crafty('FloorGround')[0]).attach(Crafty('Tile' + tileY + '_' + tileX));
-	Crafty('Tile' + tileY + '_' + tileX).origin("center");
-	Crafty('Tile' + tileY + '_' + tileX).offset = offsetDoor;
-	Crafty('Tile' + tileY + '_' + tileX).rotation = tileRotation;
-	//get door colour floorMap[row][col].substring(3,2)
-	floorMap[tileY][tileX] = "d" + floorMap[tileY][tileX].substring(2,1) + rooms[lastRoom].doors[lastDoor].style;
+	floorMap[tileY][tileX] = "d" + floorMap[tileY][tileX].substring(2,1) + doorStyle;
 	rooms[lastRoom].maps = floorMap;	
 	rooms[currentRoom].doors[createdDoor - 1].toRoomPos = new Position(rooms[lastRoom].doors[lastDoor].roomPos.x,rooms[lastRoom].doors[lastDoor].roomPos.y,0);
-	//also set this matching doors destination door info.
 	rooms[lastRoom].doors[lastDoor].toRoomPos = new Position(tileX,tileY,0);
 }
 
@@ -345,7 +337,7 @@ function locateOriginDoor() {
 			}
 			//create new room
 			
-			Crafty(Crafty('FloorGround')[0]).destroy();
+			HoLEngine.clearWorld();
 			originDoorSuccess = false;
 			generateRoom();
 			originDoorReq == false;
@@ -465,15 +457,18 @@ function fillWalls() {
 		}
 	}
 }
-function buildRoom() {
-	//go thorugh build loop.
+function buildRoom(execute) {
+	if (execute === false) {
+		drawRoomQueue = [];
+		return;
+	}
 	while (drawRoomQueue.length != 0) {
-		eval(drawRoomQueue.shift());
+		var fn = drawRoomQueue.shift();
+		if (typeof fn === 'function') fn();
 	}
 }
 
 function drawRoom() {
-	////console.log('draw room ' + floorMap);
 	var rows = floorMap.length;
 	var cols;
 	var decider;
@@ -481,17 +476,15 @@ function drawRoom() {
 	var tileRotation;
 	var offsetDoor = {};
 	var style;
-	//Draw ground/parent
-	//console.log("roomCenter.x = " + roomCenter.x);
-	drawRoomQueue.push('Crafty.e("FloorGround, 2D, ' + renderEngine + ', Color") \
-		.attr({x: ' +((roomCenter.x*_tileSize)+(_tileSize/2)) + ', y: ' + ((roomCenter.y*_tileSize)+(_tileSize/2)) + ', w: 1, h: 1, alpha: 0}) \
-		.color("#FFFFFF")\
-		.objectMap = [[]];');
-	
-	
+
+	drawRoomQueue.push(function() {
+		HoLEngine.roomContainer = new PIXI.Container();
+		HoLEngine.roomContainer.sortableChildren = true;
+		HoLEngine.layers.world.addChild(HoLEngine.roomContainer);
+	});
+
 	for (var row = 0; row < rows; row++) {
 		cols = floorMap[row].length;
-		//create objectMap array.
 		objectMap[row] = [];
 		for (var col = 0; col < cols; col++) {
 			switch (floorMap[row][col].substring(2,0)) {
@@ -548,84 +541,80 @@ function drawRoom() {
 							offsetDoor.x = Math.abs(_tileSize/2) * -1;
 							break;
 					}
-					//Door creation
 					style = floorMap[row][col].substring(3,2);
-					//Add Door Frame
-					
-					
-					drawRoomQueue.push('Crafty.e("Tile' + row + '_' + col +', floorMap, doorSprite' + style + '_reel, wallDoorAnimate")\
-						.attr({y: ' + row*_tileSize + ', x: ' + col*_tileSize + ', w: ' + _tileSize + ', h: + ' + _tileSize + ' , xTile: ' + col + ', yTile: ' + row +'});\
-					Crafty(Crafty("FloorGround")[0]).attach(Crafty("Tile' + row + '_' + col + '"));\
-					Crafty("Tile' + row + '_' + col + '").origin("center");\
-					Crafty("Tile' + row + '_' + col + '").offset = {x: ' + offsetDoor.x + ', y:' + offsetDoor.y + '};\
-					Crafty("Tile' + row + '_' + col + '").rotation = ' + tileRotation + ';')
 
-					drawRoomQueue.push('Crafty.e("TileFrame' + row + '_' + col +', wallMap, door_frame")\
-							.attr({y:' + row*_tileSize + ', x:' + col*_tileSize + ', w:' + _tileSize + ', h:' + _tileSize + ', xTile:' + col + ', yTile:' + row + ' });\
-						Crafty(Crafty("FloorGround")[0]).attach(Crafty("TileFrame' + row + '_' + col +'"));\
-						Crafty("TileFrame' + row + '_' + col + '").origin("center");\
-						Crafty("TileFrame' + row + '_' + col + '").rotation = ' + tileRotation + ';');
-					
-					
-					//find origin door
-					oppisiteRotation = tileRotation + 180
+					(function(r, c, st, rot, off) {
+						drawRoomQueue.push(function() {
+							var doorTile = createDoorEntity(r, c, st, rot, off);
+							HoLEngine.roomContainer.addChild(doorTile.sprite);
+							HoLEngine.roomTiles[r + '_' + c] = doorTile;
+
+							var frame = new PIXI.Sprite(HoLEngine.textures.door_frame || PIXI.Texture.WHITE);
+							frame.anchor.set(0.5);
+							frame.x = c * _tileSize + _tileSize / 2;
+							frame.y = r * _tileSize + _tileSize / 2;
+							frame.width = _tileSize;
+							frame.height = _tileSize;
+							frame.angle = rot;
+							frame.zIndex = 30;
+							HoLEngine.roomContainer.addChild(frame);
+						});
+					})(row, col, style, tileRotation, {x: offsetDoor.x, y: offsetDoor.y});
+
+					oppisiteRotation = tileRotation + 180;
 					if (oppisiteRotation == 450) { oppisiteRotation = 90; }
 					if (oppisiteRotation == 360) { oppisiteRotation = 0; }
-					////console.log(oppisiteRotation + " " + userPlayer.rotation);
 					if ((oppisiteRotation == userPlayer.rotation) || ((oppisiteRotation == 270) && (userPlayer.rotation == -90)) || ((oppisiteRotation == 0) && (userPlayer.rotation == 360))) {
-						originDoors.push({x: col,y: row});
-						//console.log("Door added");
+						originDoors.push({x: col, y: row});
 					}
-					/*else {
-						////console.log("rotation did not match" + oppisiteRotation + "/" + userPlayer.rotation);
-					}*/
-					//change floor map to door instead of wall
-					//Add door colour here. Math.floor(roomRandom() * numOfDoorStyles) + 1
-					//get door colour floorMap[row][col].substring(3,2)
 					floorMap[row][col] = "d" + floorMap[row][col].substring(2,1) + style;
-					//rooms[currentRoom-1].doors.push(new Door(newDoor.x,newDoor.y,0)); //TODO make new currentfloor varible.
-					
 					break;
 			}
 			switch (floorMap[row][col]) {
 				case "f":
 				case "o":
-					drawRoomQueue.push('Crafty.e("Tile' + row + '_' + col +', floorMap, floor_' + rooms[currentRoom].floorStyle + '")\
-						.attr({y: ' + row*_tileSize + ', x: ' + col*_tileSize + ', w: ' + _tileSize + ' , h: ' + _tileSize + ', xTile: ' + col + ', yTile:' + row +'}); \
-					Crafty(Crafty("FloorGround")[0]).attach(Crafty("Tile' + row + '_' + col + '"));')
-
+					(function(r, c, fStyle) {
+						drawRoomQueue.push(function() {
+							var sp = new PIXI.Sprite(HoLEngine.textures['floor_' + fStyle] || PIXI.Texture.WHITE);
+							sp.x = c * _tileSize;
+							sp.y = r * _tileSize;
+							sp.width = _tileSize;
+							sp.height = _tileSize;
+							sp.zIndex = 10;
+							HoLEngine.roomContainer.addChild(sp);
+							HoLEngine.roomTiles[r + '_' + c] = createTileEntity(r, c, sp, true);
+						});
+					})(row, col, rooms[currentRoom].floorStyle);
 					break;
 				case "x":
-					break;
-					drawRoomQueue.push('Crafty.e("Tile' + row + '_' + col + ', floorMap, Color")\
-						.attr({y: ' + row*_tileSize + ', x: ' + col*_tileSize + ', w: ' + _tileSize + ', h: + ' + _tileSize + '})\
-						.color("#000000");\
-					Crafty(Crafty("FloorGround")[0]).attach(Crafty("Tile' + row + '_' + col +'"));');
-					
-					
 					break;
 				case "wa":
 				case "wb":
 				case "wl":
 				case "wr":
-					//check if room has been created already
 					if (rooms[currentRoom].map == "") {
 						decider = Math.floor(roomRandom() * doorChance) + 1;
 					}
-					else { 
-						decider = 3; 
-						//console.log('Room already exitst dont regendoors.');
+					else {
+						decider = 3;
 					}
-					if (decider > 2) {	
-					drawRoomQueue.push('Crafty.e("Tile' + row + '_' + col +', wallMap, wall_straight")\
-							.attr({y:' + row*_tileSize + ', x:' + col*_tileSize + ', w:' + _tileSize + ', h:' + _tileSize + ', xTile:' + col + ', yTile:' + row + ' });\
-						Crafty(Crafty("FloorGround")[0]).attach(Crafty("Tile' + row + '_' + col +'"));\
-						Crafty("Tile' + row + '_' + col + '").origin("center");\
-						Crafty("Tile' + row + '_' + col + '").rotation = ' + tileRotation + ';');
-
+					if (decider > 2) {
+						(function(r, c, rot) {
+							drawRoomQueue.push(function() {
+								var sp = new PIXI.Sprite(HoLEngine.textures.wall_straight || PIXI.Texture.WHITE);
+								sp.anchor.set(0.5);
+								sp.x = c * _tileSize + _tileSize / 2;
+								sp.y = r * _tileSize + _tileSize / 2;
+								sp.width = _tileSize;
+								sp.height = _tileSize;
+								sp.angle = rot;
+								sp.zIndex = 30;
+								HoLEngine.roomContainer.addChild(sp);
+								HoLEngine.roomTiles[r + '_' + c] = createTileEntity(r, c, sp, false);
+							});
+						})(row, col, tileRotation);
 					}
 					else {
-						//room directions major direction ++ minor direction  1/2 sparseness +/-
 						switch (floorMap[row][col].substring(2,1)) {
 							case "a":
 								offsetDoor.y = _tileSize/2;
@@ -644,63 +633,71 @@ function drawRoom() {
 								offsetDoor.x = Math.abs(_tileSize/2) * -1;
 								break;
 						}
-						//Door creation
-						style = (Math.floor(roomRandom() * numOfDoorStyles) + 1)
-						drawRoomQueue.push('Crafty.e("Tile' + row + '_' + col +', floorMap, doorSprite' + style + '_reel, wallDoorAnimate")\
-							.attr({y:' + row*_tileSize + ', x:' + col*_tileSize + ', w:' + _tileSize + ', h:' + _tileSize + ', xTile:' + col + ', yTile:' + row + ' });\
-						Crafty(Crafty("FloorGround")[0]).attach(Crafty("Tile' + row + '_' + col + '"));\
-						Crafty("Tile' + row + '_' + col + '").origin("center");\
-						Crafty("Tile' + row + '_' + col + '").style = ' + style + ';\
-						Crafty("Tile' + row + '_' + col + '").offset = {x:' + offsetDoor.x + ', y:' + offsetDoor.y + '};\
-						Crafty("Tile' + row + '_' + col + '").rotation = ' + tileRotation + ';');
+						style = (Math.floor(roomRandom() * numOfDoorStyles) + 1);
+						(function(r, c, st, rot, off) {
+							drawRoomQueue.push(function() {
+								var doorTile = createDoorEntity(r, c, st, rot, off);
+								HoLEngine.roomContainer.addChild(doorTile.sprite);
+								HoLEngine.roomTiles[r + '_' + c] = doorTile;
 
-						//Door Frame 
-						drawRoomQueue.push('Crafty.e("TileFrame' + row + '_' + col +', wallMap, door_frame")\
-							.attr({y:' + row*_tileSize + ', x:' + col*_tileSize + ', w:' + _tileSize + ', h:' + _tileSize + ', xTile:' + col + ', yTile:' + row + ' });\
-						Crafty(Crafty("FloorGround")[0]).attach(Crafty("TileFrame' + row + '_' + col +'"));\
-						Crafty("TileFrame' + row + '_' + col + '").origin("center");\
-						Crafty("TileFrame' + row + '_' + col + '").rotation = ' + tileRotation + ';');
+								var frame = new PIXI.Sprite(HoLEngine.textures.door_frame || PIXI.Texture.WHITE);
+								frame.anchor.set(0.5);
+								frame.x = c * _tileSize + _tileSize / 2;
+								frame.y = r * _tileSize + _tileSize / 2;
+								frame.width = _tileSize;
+								frame.height = _tileSize;
+								frame.angle = rot;
+								frame.zIndex = 30;
+								HoLEngine.roomContainer.addChild(frame);
+							});
+						})(row, col, style, tileRotation, {x: offsetDoor.x, y: offsetDoor.y});
 
-						//find origin door
-						oppisiteRotation = tileRotation + 180
+						oppisiteRotation = tileRotation + 180;
 						if (oppisiteRotation == 450) { oppisiteRotation = 90; }
 						if (oppisiteRotation == 360) { oppisiteRotation = 0; }
-						////console.log(oppisiteRotation + " " + userPlayer.rotation);
 						if ((oppisiteRotation == userPlayer.rotation) || ((oppisiteRotation == 270) && (userPlayer.rotation == -90)) || ((oppisiteRotation == 0) && (userPlayer.rotation == 360))) {
-							originDoors.push({x: col,y: row});
-							//console.log("Door added");
+							originDoors.push({x: col, y: row});
 						}
-						/*else {
-							////console.log("rotation did not match" + oppisiteRotation + "/" + userPlayer.rotation);
-						}*/
-						//change floor map to door instead of wall
-						//Add door colour here. Math.floor(roomRandom() * numOfDoorStyles) + 1
-						//get door colour floorMap[row][col].substring(3,2)
 						floorMap[row][col] = "d" + floorMap[row][col].substring(2,1) + style;
-						//rooms[currentRoom-1].doors.push(new Door(newDoor.x,newDoor.y,0)); //TODO make new currentfloor varible.
 					}
 					break;
 				case "tli":
 				case "tri":
 				case "bli":
 				case "bri":
-					drawRoomQueue.push('Crafty.e("Tile' + row + '_' + col +', wallMap, wall_corner_in")\
-						.attr({y:' + row*_tileSize + ', x:' + col*_tileSize + ', w:' + _tileSize + ', h:' + _tileSize + ', xTile:' + col + ', yTile:' + row + ' });\
-						Crafty(Crafty("FloorGround")[0]).attach(Crafty("Tile' + row + '_' + col +'"));\
-						Crafty("Tile' + row + '_' + col + '").origin("center");\
-						Crafty("Tile' + row + '_' + col + '").rotation = ' + tileRotation + ';');
-
+					(function(r, c, rot) {
+						drawRoomQueue.push(function() {
+							var sp = new PIXI.Sprite(HoLEngine.textures.wall_corner_in || PIXI.Texture.WHITE);
+							sp.anchor.set(0.5);
+							sp.x = c * _tileSize + _tileSize / 2;
+							sp.y = r * _tileSize + _tileSize / 2;
+							sp.width = _tileSize;
+							sp.height = _tileSize;
+							sp.angle = rot;
+							sp.zIndex = 30;
+							HoLEngine.roomContainer.addChild(sp);
+							HoLEngine.roomTiles[r + '_' + c] = createTileEntity(r, c, sp, false);
+						});
+					})(row, col, tileRotation);
 					break;
 				case "tlc":
 				case "trc":
 				case "blc":
 				case "brc":
-					drawRoomQueue.push('Crafty.e("Tile' + row + '_' + col +', wallMap, wall_corner_out")\
-						.attr({y:' + row*_tileSize + ', x:' + col*_tileSize + ', w:' + _tileSize + ', h:' + _tileSize + ', xTile:' + col + ', yTile:' + row + ' });\
-						Crafty(Crafty("FloorGround")[0]).attach(Crafty("Tile' + row + '_' + col +'"));\
-						Crafty("Tile' + row + '_' + col + '").origin("center");\
-						Crafty("Tile' + row + '_' + col + '").rotation = ' + tileRotation + ';');
-					
+					(function(r, c, rot) {
+						drawRoomQueue.push(function() {
+							var sp = new PIXI.Sprite(HoLEngine.textures.wall_corner_out || PIXI.Texture.WHITE);
+							sp.anchor.set(0.5);
+							sp.x = c * _tileSize + _tileSize / 2;
+							sp.y = r * _tileSize + _tileSize / 2;
+							sp.width = _tileSize;
+							sp.height = _tileSize;
+							sp.angle = rot;
+							sp.zIndex = 30;
+							HoLEngine.roomContainer.addChild(sp);
+							HoLEngine.roomTiles[r + '_' + c] = createTileEntity(r, c, sp, false);
+						});
+					})(row, col, tileRotation);
 					break;
 			}
 		}
@@ -784,7 +781,8 @@ function drawRoomMeasurements(wallID, middleBlock, wallSize) {
 */
 
 function changeDoor(doorPosRow,doorPosCol, action) {
-	thisDoor = Crafty('Tile' + doorPosRow + '_' + doorPosCol)
+	var thisDoor = HoLEngine.roomTiles[doorPosRow + '_' + doorPosCol];
+	if (!thisDoor) return;
 
 	if (action == "open") {
 		thisDoor.openDoor();		
@@ -795,8 +793,6 @@ function changeDoor(doorPosRow,doorPosCol, action) {
 	else if (action == "opened") {
 		thisDoor.openedDoor();
 	}
-	
-	//return thisDoor;
 }
 
 function checkRoom(sX,sY,sZ) {
@@ -856,17 +852,16 @@ function checkDoor(sRoom,sX,sY) {
 
 //returns the tiles of x/y pos
 function getFloorTile(sX,sY) {
-	//console.log("searching.. x: " + sX + " y: " + sY);
 	var tileFound=false;
 	for (var row = 0; row < floorMap.length; row++) {
 		for (var col = 0; col < floorMap[0].length; col++) {
-			if (sY > (Crafty('Tile' + row + "_" + col)._y -(_tileSize/2)) && (sY < (Crafty('Tile' + row + "_" + col)._y +(_tileSize/2)))) {
-				//console.log('Tile ' + row + "_" + col + ' has same y:' + sY);
-				if (sX > (Crafty('Tile' + row + "_" + col)._x -(_tileSize/2)) && (sX < (Crafty('Tile' + row + "_" + col)._x +(_tileSize/2)))) {
-					//console.log('Player is at tile Row: ' + row + ' col: ' + col);
-					tileFound={row: row, col: col}
+			var t = HoLEngine.roomTiles[row + "_" + col];
+			var tx = t ? t._x : col * _tileSize;
+			var ty = t ? t._y : row * _tileSize;
+			if (sY > (ty -(_tileSize/2)) && (sY < (ty +(_tileSize/2)))) {
+				if (sX > (tx -(_tileSize/2)) && (sX < (tx +(_tileSize/2)))) {
+					tileFound={row: row, col: col};
 					return tileFound;
-					break;
 				}
 			}
 		}

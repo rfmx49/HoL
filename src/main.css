@@ -27,7 +27,8 @@
 }
 body {
 	margin: 0px;
-	background-color:"black"
+	background-color: #050508;
+	overflow: hidden;
 }
 
 #bodyContain {

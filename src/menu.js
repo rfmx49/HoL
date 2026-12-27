@@ -1,279 +1,307 @@
-Crafty.scene('Menu', function() {
+var hudElements = {};
 
-	//
-	//Game events (MOUSE CLICKS ECT..)
-	//
+function removeSeedInput() {
+	$('#inputSeed').remove();
+}
 
-	var newGameBtn = Crafty.e('btnNewGame, 2d, ' + renderEngine + ', menu_newGame, Mouse, Touch')
-		.attr({x: 0, y: 0, w: _tileSize * 6, h: _tileSize * 1})
-		.bind('MouseUp', function(MouseEvent){
-			//create player
-			//player
+function makeMenuButton(texKey, x, y, w, h, onClick) {
+	var btn = new PIXI.Sprite(HoLEngine.textures[texKey] || PIXI.Texture.WHITE);
+	btn.x = x;
+	btn.y = y;
+	btn.width = w;
+	btn.height = h;
+	btn.eventMode = 'static';
+	btn.cursor = 'pointer';
+	btn.alpha = 0.92;
+	btn.on('pointerover', function() {
+		btn.alpha = 1.0;
+		btn.tint = 0xfff3d6;
+	});
+	btn.on('pointerout', function() {
+		btn.alpha = 0.92;
+		btn.tint = 0xffffff;
+	});
+	btn.on('pointerup', onClick);
+	return btn;
+}
+
+function startMenuScene() {
+	HoLEngine.currentScene = 'Menu';
+	HoLEngine.clearMenu();
+	HoLEngine.clearWorld();
+	HoLEngine.clearHud();
+	HoLEngine.setAtmosphereEnabled(false);
+	removeSeedInput();
+
+	var vw = HoLEngine.getWidth();
+	var vh = HoLEngine.getHeight();
+	var btnW = _tileSize * 6;
+	var btnH = _tileSize * 1;
+	var gap = Math.max(12, Math.round(_tileSize * 0.25));
+	var startX = Math.round((vw - btnW) / 2);
+	var totalH = btnH * 6 + gap * 5;
+	var startY = Math.max(Math.round(_tileSize * 1.4), Math.round((vh - totalH) / 2 + _tileSize * 0.5));
+
+	// Atmospheric Title
+	var title = new PIXI.Text('HOUSE OF LEAVES', {
+		fontFamily: 'WarenhausTypenhebelStandard, Georgia, serif',
+		fontSize: Math.max(22, Math.round(_tileSize * 0.55)),
+		fill: 0x3b6ea5,
+		letterSpacing: 4,
+		dropShadow: true,
+		dropShadowColor: 0x000000,
+		dropShadowBlur: 8,
+		dropShadowDistance: 2
+	});
+	title.anchor.set(0.5);
+	title.x = vw / 2;
+	title.y = startY - Math.round(_tileSize * 0.85);
+	HoLEngine.layers.menu.addChild(title);
+
+	var newGameBtn = makeMenuButton('menu_newGame', startX, startY, btnW, btnH, function() {
+		playSound("menu_select");
+		_tutorial = false;
+		userPlayer = new playerObj();
+		genGameSeed();
+		startGameScene();
+	});
+
+	var conGameBtn = makeMenuButton('menu_continueGame', startX, newGameBtn.y + btnH + gap, btnW, btnH, function() {
+		playSound("menu_select");
+		_tutorial = false;
+		gameSeed = localStorage.lastSeed || gameSeed;
+		userPlayer = new playerObj();
+		startGameScene();
+	});
+
+	var statGameChallangeBtn = makeMenuButton('menu_challange', startX, conGameBtn.y + btnH + gap, btnW, btnH, function() {
+		playSound("menu_select");
+		_tutorial = false;
+		HoLEngine.clearMenu();
+		HoLEngine.layers.menu.addChild(title);
+
+		var seedW = _tileSize * 6;
+		var seedH = _tileSize * 2;
+		var seedX = startX;
+		var seedY = startY - Math.round(btnH * 0.6);
+
+		var menuSeedSprite = new PIXI.Sprite(HoLEngine.textures.menu_enterSeed || PIXI.Texture.WHITE);
+		menuSeedSprite.x = seedX;
+		menuSeedSprite.y = seedY;
+		menuSeedSprite.width = seedW;
+		menuSeedSprite.height = seedH;
+		HoLEngine.layers.menu.addChild(menuSeedSprite);
+
+		// Position DOM text input over seed sprite
+		removeSeedInput();
+		var inputX = seedX + seedW * 0.165;
+		var inputY = seedY + seedH * 0.50;
+		$('#bodyContain').append('<input id="inputSeed" class="containsText inputText" type="text" />');
+		$('#inputSeed').css({
+			left: inputX + 'px',
+			top: inputY + 'px',
+			width: (seedW * 0.66) + 'px',
+			height: (_tileSize / 2) + 'px',
+			position: 'fixed',
+			zIndex: 110
+		}).val('DailyChallange');
+
+		var startBtn = makeMenuButton('menu_start', startX, conGameBtn.y, btnW, btnH, function() {
 			playSound("menu_select");
-			_tutorial = false;
-			userPlayer = new playerObj;
-			genGameSeed();
-			Crafty.scene("Game");
+			var newSeed = $('#inputSeed').val();
+			removeSeedInput();
+			if ((newSeed == "") || (newSeed == "DailyChallange")) {
+				dailyChallange = true;
+				gameSeed = new Date().toISOString().substr(0, 10);
+			}
+			else {
+				gameSeed = newSeed;
+				dailyChallange = false;
+			}
+			userPlayer = new playerObj();
+			startGameScene();
 		});
 
-	var conGameBtn = Crafty.e('btnContinue, 2D, ' + renderEngine + ', Mouse, Touch, menu_continueGame')
-		.attr({x: 0 , y: newGameBtn._y + newGameBtn._h + 20, w: _tileSize * 6, h: _tileSize * 1})
-		.bind('MouseUp', function(MouseEvent){
+		var backBtn = makeMenuButton('menu_back', startX, conGameBtn.y + btnH + gap, btnW, btnH, function() {
 			playSound("menu_select");
-			_tutorial = false;
-			gameSeed = localStorage.lastSeed;
-			userPlayer = new playerObj;
-			Crafty.scene("Game");
+			removeSeedInput();
+			startMenuScene();
 		});
 
-	var statGameChallangeBtn = Crafty.e('btnChallange, 2D, ' + renderEngine + ', Mouse, Touch, menu_challange')
-		.attr({x: 0 , y: conGameBtn._y + conGameBtn._h + 20, w: _tileSize * 6, h: _tileSize * 1})
-		.bind('MouseUp', function(MouseEvent){
-			//Move continue button up delete newgame button.
-			//get new game button y
-			playSound("menu_select");
-			_tutorial = false;
-			var newY = newGameBtn._y - newGameBtn._h; 
-			Crafty('btnNewGame').destroy();
+		HoLEngine.layers.menu.addChild(startBtn);
+		HoLEngine.layers.menu.addChild(backBtn);
+	});
 
-			//create Seed container
-			var menuSeedEntity = Crafty.e('menuSeed, 2D, ' + renderEngine + ', menu_enterSeed')
-				.attr({x: 0 , y: newY, w: _tileSize * 6, h: _tileSize * 2});
+	var tutorialGameBtn = makeMenuButton('menu_helpInfo', startX, statGameChallangeBtn.y + btnH + gap, btnW, btnH, function() {
+		playSound("menu_select");
+		_tutorial = true;
+		gameSeed = 11245;
+		userPlayer = new playerObj();
+		startGameScene();
+	});
 
-			//postion textbox
-			newY = menuSeedEntity._y + (menuSeedEntity._h*.50)
-			var newX = menuSeedEntity._x + (menuSeedEntity._w*.165);
-		
-			Crafty.e('menuSeedText, 2D, ' + renderEngine)
-				.attr({x: newX , y: newY , w: _tileSize * 6, h: _tileSize * 2});
+	var statsGameBtn = makeMenuButton('menu_stats', startX, tutorialGameBtn.y + btnH + gap, btnW, btnH, function() {
+		playSound("menu_select");
+	});
 
-			$('#' + Crafty('menuSeedText')._element.id).append('<input id="inputSeed" class="containsText inputText" type="text" />');
-			$('#inputSeed').width(menuSeedEntity._w*.66);
-			$('#inputSeed').height(_tileSize/2);
-			$('#inputSeed').val('DailyChallange')
+	var optionsGameBtn = makeMenuButton('menu_options', startX, statsGameBtn.y + btnH + gap, btnW, btnH, function() {
+		playSound("menu_select");
+		popUpCreate('options');
+	});
 
-		
-			//$( "#seedTextBox" ).css('visibility', 'visible');
-		
+	HoLEngine.layers.menu.addChild(newGameBtn);
+	HoLEngine.layers.menu.addChild(conGameBtn);
+	HoLEngine.layers.menu.addChild(statGameChallangeBtn);
+	HoLEngine.layers.menu.addChild(tutorialGameBtn);
+	HoLEngine.layers.menu.addChild(statsGameBtn);
+	HoLEngine.layers.menu.addChild(optionsGameBtn);
+}
 
-			//change continue button to start button
-			newY = tutorialGameBtn._y;
-			Crafty('btnTutorial').destroy();
-
-			Crafty.e('btnStart, 2D, ' + renderEngine + ', Mouse, Touch, menu_back')
-				.attr({x: 0 , y: conGameBtn._y + conGameBtn._h + 20, w: _tileSize * 6, h: _tileSize * 1})
-				.bind('MouseUp', function(MouseEvent){
-					//DELETE TEXT BOX TOO
-					playSound("menu_select");
-					Crafty.scene("Menu");
-				});
-
-			//change stat button to back button
-
-			Crafty.e('btnStart, 2D, ' + renderEngine + ', Mouse, Touch, menu_start')
-				.attr({x: 0 , y: conGameBtn._y, w: _tileSize * 6, h: _tileSize * 1})
-				.bind('MouseUp', function(MouseEvent){
-					//DELETE TEXT BOX TOO
-					//get new seed
-					playSound("menu_select");
-					var newSeed = $('#inputSeed').val();
-					if ((newSeed == "") || (newSeed == "DailyChallange")) {
-						dailyChallange = true;
-						//var d = new Date();
-						//var days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-						//gameSeed = days[d.getDay()] + ' ' + d.getDay() + '/' + d.getMonth() + '/' + d.getFullYear();
-						gameSeed = new Date().toISOString().substr(0,10);
-					}
-					else {
-						gameSeed = $('#inputSeed').val();
-						dailyChallange = false;
-					}
-					userPlayer = new playerObj;
-					Crafty.scene("Game");
-				});
-		});
-	//tutorial button
-	var tutorialGameBtn = Crafty.e('btnTutorial, 2D, ' + renderEngine + ', Mouse, Touch, menu_helpInfo')
-		.attr({x: 0 , y: statGameChallangeBtn._y + statGameChallangeBtn._h + 20, w: _tileSize * 6, h: _tileSize * 1})
-		.bind('MouseUp', function(MouseEvent){
-			//create player
-			//player
-			//optionsMenu();
-			playSound("menu_select");
-			_tutorial = true;
-			//potential tut seeds 11245
-			playSound("menu_select");
-			gameSeed = 11245;
-			userPlayer = new playerObj;
-			Crafty.scene("Game");		
-		});
-
-	var statsGameBtn = Crafty.e('btnStats, 2D, ' + renderEngine + ', Mouse, Touch, menu_stats')
-		.attr({x: 0 , y: tutorialGameBtn._y + tutorialGameBtn._h + 20, w: _tileSize * 6, h: _tileSize * 1})
-		.bind('MouseUp', function(MouseEvent){
-			playSound("menu_select");
-			//open stats page	
-		});
-
-	var optionsGameBtn = Crafty.e('btnOptions, 2D, ' + renderEngine + ', Mouse, Touch, menu_options')
-		.attr({x: 0 , y: statsGameBtn._y + statsGameBtn._h + 20, w: _tileSize * 6, h: _tileSize * 1})
-		.bind('MouseUp', function(MouseEvent){
-			playSound("menu_select");
-			popUpCreate('options');	
-		});
-
-	Crafty.viewport.centerOn(Crafty("btnContinue")[0],0)
-
-	setTimeout(function() {
-		if (typeof SERVERNAME != 'undefined'){ 
-			//displayAccounts();	
-		}
-	}, 300);
-	
-	
-});
-
-//from hud.js merging into menu.js to keep UI elements in same file.
 function initUi() {
-	//Ui is divided into maxWidth = 9 + 2/maxHeight = 11+4; or 11/15 gird.
-	//Each grid section is one _tileSize.
-	//Header
-	//at this point the room has been generated so need to add a place holder for the header/Footer
-	
-	Crafty.e("headerPlaceholder, 2D, " + renderEngine + ", Color")
-		.attr({x:((roomCenter.x*_tileSize)+(_tileSize/2)), y: ((roomCenter.y*_tileSize)+(_tileSize/2)), w: _tileSize, h: _tileSize, alpha: 0})
-		.color("#FFFFFF");
+	hudElements = {};
+	HoLEngine.clearHud();
 
-	//footer place holder
-	Crafty.e("footerPlaceholder, 2D, " + renderEngine + ", Color")
-		.attr({x: ((roomCenter.x*_tileSize)+(_tileSize/2)), y: ((roomCenter.y*_tileSize)+(_tileSize/2)), w: _tileSize, h: _tileSize, alpha: 0})
-		.color("#DDDDDD");
+	var vw = HoLEngine.getWidth();
+	var vh = HoLEngine.getHeight();
+	hudElements.headerX = Math.round(_tileSize * 0.5);
+	hudElements.headerY = Math.round(_tileSize * 0.35);
+	hudElements.footerY = Math.round(vh - _tileSize * 1.7);
+	hudElements.footerRightX = Math.round(vw - _tileSize * 2);
 
-	Crafty.e("footerPlaceholderR, 2D, " + renderEngine + ", Color")
-		.attr({x: ((roomCenter.x*_tileSize)+(_tileSize/2)), y: ((roomCenter.y*_tileSize)+(_tileSize/2)), w: _tileSize, h: _tileSize, alpha: 0})
-		.color("#CCCCCC");
-
-	//the darkness
 	theDarknessInit();
 
 	setTimeout(function() {
-		positionUi();
-	}, 500);
-}
-
-function positionUi() {
-	//positionHeader
-	var offset = $("#" + Crafty('headerPlaceholder').getDomId()).offset();
-	Crafty('headerPlaceholder').y = (Crafty('headerPlaceholder').y - offset.top + (_tileSize/2));
-	Crafty('headerPlaceholder').x = (Crafty('headerPlaceholder').x - offset.left) + (_tileSize/2);
-	//postionFooter
-	offset = $("#" + Crafty('footerPlaceholder').getDomId()).offset();
-	Crafty('footerPlaceholder').y = (Crafty('footerPlaceholder').y + (Crafty.viewport.height - offset.top) - _tileSize*1.5);
-	Crafty('footerPlaceholder').x = Crafty('headerPlaceholder')._x;
-	//postionFooterRight
-	offset = $("#" + Crafty('footerPlaceholderR').getDomId()).offset();
-	Crafty('footerPlaceholderR').y = Crafty('footerPlaceholder').y;
-	Crafty('footerPlaceholderR').x = (Crafty.viewport.width - _tileSize*2);// + offset.left)
-
-	setTimeout(function() {
-		initFooter();		
+		initFooter();
 		initScore();
-		footerChange();	
-	}, 250);
-
+		footerChange();
+	}, 150);
 }
 
 function initFooter() {
-	//Door Hint Button
-	Crafty.e('btnHintDoors, 2D, ' + renderEngine + ', Mouse, Touch, ui_door_off, Tween')
-		.attr({x: Crafty('footerPlaceholder')._x, y: Crafty('footerPlaceholder')._y, w: _tileSize * 1.5, h: _tileSize * 1.5, z: 1500})
-		.bind("MouseUp", function(MouseEvent) { 
-			hintShowDoors();
-			footerChange();
-		});
-	//Room Hint Button
-	Crafty.e('btnHintRoom, 2D, ' + renderEngine + ', Mouse, Touch, ui_room_off, Tween')
-		.attr({x: Crafty('footerPlaceholder')._x + (1.5*_tileSize), y: Crafty('footerPlaceholder')._y, w: _tileSize * 1.5, h: _tileSize * 1.5, z: 1500})
-		.bind("MouseUp", function(MouseEvent) { 
-			hintShowRoom();
-			footerChange();
-		});
+	if (HoLEngine.currentScene !== 'Game') return;
 
-	//end button
-	Crafty.e('btnHome, 2D, ' + renderEngine + ', Mouse, Touch, ui_home_highlight')
-		.attr({x: Crafty('footerPlaceholderR')._x, y: Crafty('footerPlaceholderR')._y, w: _tileSize * 1.5, h: _tileSize * 1.5, z: 1500})
-		.bind("MouseUp", function(MouseEvent) { 
-			popUpCreate("endGame");
-		});
-}
+	var btnHintDoors = new PIXI.Sprite(HoLEngine.textures.ui_door_off || PIXI.Texture.WHITE);
+	btnHintDoors.x = hudElements.headerX;
+	btnHintDoors.y = hudElements.footerY;
+	btnHintDoors.width = _tileSize * 1.5;
+	btnHintDoors.height = _tileSize * 1.5;
+	btnHintDoors.eventMode = 'static';
+	btnHintDoors.cursor = 'pointer';
+	btnHintDoors.on('pointerup', function() {
+		hintShowDoors();
+		footerChange();
+	});
+	HoLEngine.layers.hud.addChild(btnHintDoors);
+	hudElements.btnHintDoors = btnHintDoors;
 
-function fadeInView (toggle, fadeTime, delay, restartTime, alpha) {
-	console.log("DO NOT USE");
-}
+	var btnHintRoom = new PIXI.Sprite(HoLEngine.textures.ui_room_off || PIXI.Texture.WHITE);
+	btnHintRoom.x = hudElements.headerX + (1.5 * _tileSize);
+	btnHintRoom.y = hudElements.footerY;
+	btnHintRoom.width = _tileSize * 1.5;
+	btnHintRoom.height = _tileSize * 1.5;
+	btnHintRoom.eventMode = 'static';
+	btnHintRoom.cursor = 'pointer';
+	btnHintRoom.on('pointerup', function() {
+		hintShowRoom();
+		footerChange();
+	});
+	HoLEngine.layers.hud.addChild(btnHintRoom);
+	hudElements.btnHintRoom = btnHintRoom;
 
-function fadeOutView (toggle, fadeTime, delay, restartTime, alpha) {
-	console.log("DO NOT USE");
+	var btnHome = new PIXI.Sprite(HoLEngine.textures.ui_home_highlight || PIXI.Texture.WHITE);
+	btnHome.x = hudElements.footerRightX;
+	btnHome.y = hudElements.footerY;
+	btnHome.width = _tileSize * 1.5;
+	btnHome.height = _tileSize * 1.5;
+	btnHome.eventMode = 'static';
+	btnHome.cursor = 'pointer';
+	btnHome.on('pointerup', function() {
+		popUpCreate("endGame");
+	});
+	HoLEngine.layers.hud.addChild(btnHome);
+	hudElements.btnHome = btnHome;
 }
 
 function fadeView(options) {
-	Crafty('fade').destroy();
-	//get/set options
-	//options {alpha: {start: 1, end:0},toggle: {active: false, delay: 250, restartTime: 250},fadeTime: 250}
-	if (typeof options.fadeTime === 'undefined') { options.fadeTime = 250; }
-	if (typeof options.toggle === 'undefined') { 
-		options.toggle = {active:false};
+	var overlay = HoLEngine.fadeState.overlay;
+	if (!overlay) return;
+
+	HoLEngine.cancelTweensFor(overlay);
+	if (HoLEngine.fadeState.loadingAnim) {
+		if (HoLEngine.fadeState.loadingAnim.parent) {
+			HoLEngine.fadeState.loadingAnim.parent.removeChild(HoLEngine.fadeState.loadingAnim);
+		}
+		HoLEngine.fadeState.loadingAnim.destroy();
+		HoLEngine.fadeState.loadingAnim = null;
 	}
-	if (typeof options.toggle.active === 'undefined') { 
+
+	overlay.eventMode = 'none';
+	overlay.removeAllListeners('pointerup');
+
+	if (typeof options.fadeTime === 'undefined') { options.fadeTime = 250; }
+	if (typeof options.toggle === 'undefined') {
+		options.toggle = { active: false };
+	}
+	if (typeof options.toggle.active === 'undefined') {
 		options.toggle.active = false;
 	}
 	else if (options.toggle.active == true) {
 		if (typeof options.toggle.delay === 'undefined') { options.toggle.delay = options.fadeTime; }
 		if (typeof options.toggle.restartTime === 'undefined') { options.toggle.restartTime = options.fadeTime; }
 	}
-	if (typeof options.alpha.start === 'undefined' && typeof options.alpha.end === 'undefined') { 
+	if (typeof options.alpha.start === 'undefined' && typeof options.alpha.end === 'undefined') {
 		options.alpha.end = 0;
 		options.alpha.start = 0;
 	}
 	else if (typeof options.alpha.end === 'undefined' && options.alpha.start == 1) { options.alpha.end = 0; }
 	else if (typeof options.alpha.start === 'undefined' && options.alpha.end == 1) { options.alpha.start = 0; }
-	
-	Crafty.e('fade, 2D,' + renderEngine + ', Color, Tween')
-		.attr({x: -10-Crafty.viewport.x, y: -10-Crafty.viewport.y, w: 10+Crafty.viewport.width, h: 10+Crafty.viewport.height, alpha: options.alpha.start,z: 2000})
-		.color('#000000')
-		.tween({ alpha: options.alpha.end}, options.fadeTime)
-		.bind("TweenEnd", function(){ 
-			//console.log("tween complete");
+
+	overlay.visible = true;
+	overlay.alpha = options.alpha.start;
+
+	HoLEngine.tween(overlay, { alpha: options.alpha.end }, options.fadeTime, function() {
+		if (options.alpha.end === 0 && !options.toggle.active) {
+			overlay.visible = false;
+		}
+		if (options.toggle.active) {
 			var restartTime = options.toggle.restartTime;
 			var delay = options.toggle.delay;
 			var restartEnd = options.alpha.start;
 			var restartStart = options.alpha.end;
-			if (options.toggle.active) {
-				setTimeout(function() {					
-					fadeView({alpha: {start: restartStart, end: restartEnd}, fadeTime: restartTime});
-				}, delay, restartTime, restartEnd, restartStart);
-			}
-		});
+			setTimeout(function() {
+				fadeView({ alpha: { start: restartStart, end: restartEnd }, fadeTime: restartTime });
+			}, delay);
+		}
+	});
 }
 
 function loadingLoop() {
-	//fadeOutView(false,1000);
-	var loadingIcon = Crafty.e('loadingAnimate, loading_reel').attr({x: centerPoint._x-(_tileSize*1.5), y: centerPoint._y-_tileSize, w: 2*_tileSize, h: 2*_tileSize, alpha: 1, z: 2500});
-	Crafty('fade').attach(loadingIcon);
-	Crafty('loadingAnimate').loadingForward();
+	var frames = HoLEngine.animFrames.loading;
+	if (!frames || frames.length === 0) return;
+	var anim = new PIXI.AnimatedSprite(frames);
+	anim.anchor.set(0.5);
+	anim.x = HoLEngine.getWidth() / 2;
+	anim.y = HoLEngine.getHeight() / 2;
+	anim.width = 2 * _tileSize;
+	anim.height = 2 * _tileSize;
+	anim.animationSpeed = 0.25;
+	anim.loop = true;
+	anim.play();
+	HoLEngine.layers.fade.addChild(anim);
+	HoLEngine.fadeState.loadingAnim = anim;
 }
 
 function changeHomeButton(state) {
+	if (!hudElements.btnHome) return;
 	if (state) {
-		Crafty("btnHome").sprite(7,0)
+		hudElements.btnHome.texture = HoLEngine.textures.ui_home_highlight || hudElements.btnHome.texture;
 	}
 	else {
-		Crafty("btnHome").sprite(6,0)
+		hudElements.btnHome.texture = HoLEngine.textures.ui_home || hudElements.btnHome.texture;
 	}
 }
 
 function footerChange() {
-
-	//move to crafty
 	setTimeout(function() {
 		updateDoorHints(userPlayer.hints.door);
 		updateRoomHints(userPlayer.hints.room);
@@ -281,28 +309,16 @@ function footerChange() {
 }
 
 function popUpClickHandlers() {
-	//END GAME POPUP
-
-	$( "#gamePopUp" ).on('mouseup', '#popUpEndBtnImg' ,function() {
-		//fade in view
-		//fadeInView(false, 500);
-		fadeView({alpha:{start:1,end:0},fadeTime:500})
-		//Expand the footer
+	$("#gamePopUp").on('mouseup', '#popUpEndBtnImg', function() {
+		fadeView({ alpha: { start: 1, end: 0 }, fadeTime: 500 });
 		console.log("clicked endGame");
-		//destroy the popup.
-
-		//Send Score to Google.
-		//if (dailyChallange) { postToGoogleDaily(); }
 		popUpDestroy();
-		Crafty('darkness').destroy();
-		//Save userdata
+		HoLEngine.setAtmosphereEnabled(false);
+
 		var userPlayerSaved = JSON.parse(localStorage.playerSaveData);
-		//check if we are home
 		if (currentRoom == "x0y0z0") {
-			var score = new gameSaveObj(userPlayer.score.actual, gameSeed)
-			//userPlayerSaved.g.push(new gameSaveObj(userPlayer.score.actual, gameSeed));
+			var score = new gameSaveObj(userPlayer.score.actual, gameSeed);
 			sqlPostGame(score);
-			//Are home
 			userPlayerSaved.score = parseInt(userPlayerSaved.score) + userPlayer.score.actual;
 			userPlayerSaved.rank = userPlayer.score.rank;
 			userPlayerSaved.found = userPlayerSaved.found + 1;
@@ -312,141 +328,117 @@ function popUpClickHandlers() {
 			userPlayerSaved.lostScore = userPlayerSaved.lostScore + userPlayer.score.potentialLost;
 		}
 		userPlayerSaved.active = false;
-		//Save Game Data
-		//userPlayerSaved.g.push(new gameSaveObj(userPlayer.score.actual, gameSeed));
-
-		//Save PlayerData
 		localStorage.playerSaveData = JSON.stringify(userPlayerSaved);
-		//back to menu
-		Crafty.scene("Menu");
-		
+		startMenuScene();
 	});
 
-	$( "#gamePopUp" ).on('mouseup', '#popUpConBtnImg' ,function() {
-		//Expand the footer
-		//fadeInView(false, 500);
-		fadeView({alpha:{start:1,end:0},fadeTime:500})
+	$("#gamePopUp").on('mouseup', '#popUpConBtnImg', function() {
+		fadeView({ alpha: { start: 1, end: 0 }, fadeTime: 500 });
 		console.log("clicked Continue Game");
-		//destroy the popup.
 		popUpDestroy();
 	});
- 	
-	//LOGIN FORM
-	//#inputLoginRegisterForm = pull up register form instead
-	//#inputLoginSubmit = submit login
 
-	$( "#gamePopUp" ).on('mouseup', '#inputLoginRegisterForm' ,function() {
-		//console.log("clicked inputLoginRegisterForm");
-		fadeView({alpha:{start:1,end:0},fadeTime:500})
-		//destroy the popup.
+	$("#gamePopUp").on('mouseup', '#inputLoginRegisterForm', function() {
+		fadeView({ alpha: { start: 1, end: 0 }, fadeTime: 500 });
 		popUpDestroy();
 		popUpCreate('register');
 	});
 
-	$( "#gamePopUp" ).on('mouseup', '#inputLoginSubmitYes' ,function() {
-		console.log("clicked inputLoginSubmitYes");
+	$("#gamePopUp").on('mouseup', '#inputLoginSubmitYes', function() {
 		popUpDestroy();
 	});
-	$( "#gamePopUp" ).on('mouseup', '#inputLoginSubmitNo' ,function() {
-		console.log("clicked inputLoginSubmitNo");
+	$("#gamePopUp").on('mouseup', '#inputLoginSubmitNo', function() {
 		getLogin();
 	});
 
-
-	//REGISTER FORM
-	//#inputRegisterLoginForm = pull up login page instead
-	//#inputRegisterSubmit = submit register form
-
-	$( "#gamePopUp" ).on('mouseup', '#inputRegisterLoginForm' ,function() {
-		//console.log("clicked inputRegisterLoginForm");
-		fadeView({alpha:{start:1,end:0},fadeTime:500})
-		//destroy the popup.
+	$("#gamePopUp").on('mouseup', '#inputRegisterLoginForm', function() {
+		fadeView({ alpha: { start: 1, end: 0 }, fadeTime: 500 });
 		popUpDestroy();
-		popUpCreate('login')
+		popUpCreate('login');
 	});
 
-	$( "#gamePopUp" ).on('mouseup', '#inputRegisterSubmit' ,function() {
-		console.log("clicked inputRegisterSubmit");
+	$("#gamePopUp").on('mouseup', '#inputRegisterSubmit', function() {
 		getRegister();
 	});
 
-	$( "#gamePopUp" ).on('mouseup', '#inputRegisterClose' ,function() {
-		console.log("clicked inputRegisterClose");
-		fadeView({alpha:{start:.5,end:0},fadeTime:300});
+	$("#gamePopUp").on('mouseup', '#inputRegisterClose', function() {
+		fadeView({ alpha: { start: 0.5, end: 0 }, fadeTime: 300 });
 		popUpDestroy();
 	});
 
-	$( "#gamePopUpStatus" ).on('mouseup', '#statusConfirm' ,function() {
+	$("#gamePopUpStatus").on('mouseup', '#statusConfirm', function() {
 		popUpStatusDestroy();
 	});
 }
 
 function popUpStatusDestroy() {
-	//destroy the popup.
-	$('#gamePopUpStatus').css("visibility","hidden");
-	$('#gamePopUpStatus').html("")
+	$('#gamePopUpStatus').css("visibility", "hidden");
+	$('#gamePopUpStatus').html("");
 	$('#gamePopUpStatus').height(0);
 	$('#gamePopUpStatus').width(0);
-	fadeView({alpha:{start:1,end:0},fadeTime:500});
+	fadeView({ alpha: { start: 1, end: 0 }, fadeTime: 500 });
 }
 
 function popUpCreateStatus(data) {
-	$('#gamePopUpStatus').css("visibility","visible");
-	$('#gamePopUpStatus').css('top', (Crafty.viewport.height*.05)+'px');
-	$('#gamePopUpStatus').css('left', (Crafty.viewport.width*.05)+'px');
-	$('#gamePopUpStatus').height(Crafty.viewport.height*.25);
-	$('#gamePopUpStatus').width(Crafty.viewport.width*.8);
+	var vw = HoLEngine.getWidth();
+	var vh = HoLEngine.getHeight();
+	$('#gamePopUpStatus').css("visibility", "visible");
+	$('#gamePopUpStatus').css('top', (vh * 0.05) + 'px');
+	$('#gamePopUpStatus').css('left', (vw * 0.05) + 'px');
+	$('#gamePopUpStatus').height(vh * 0.25);
+	$('#gamePopUpStatus').width(vw * 0.8);
 	var html = '<div id="statusContainer"><p>' + data.message + '</p>\
-							<input id="statusConfirm" type="button" class="containsTextNormal" value="OK" /></div>';
+		<input id="statusConfirm" type="button" class="containsTextNormal" value="OK" /></div>';
 	$('#gamePopUpStatus').html(html);
-	//fix Dimensions
-	$('#gamePopUpStatus').width($('#statusContainer').width()*1.1);
-	$('#gamePopUpStatus').height($('#statusContainer').height()*1.5);
+	$('#gamePopUpStatus').width($('#statusContainer').width() * 1.1);
+	$('#gamePopUpStatus').height($('#statusContainer').height() * 1.5);
 	$('#statusButtonContain').css('margin', '0 auto');
-	//Center
-	$('#gamePopUpStatus').css('top', ((Crafty.viewport.height/2)-($('#gamePopUpStatus').height()/2))+'px');
-	$('#gamePopUpStatus').css('left', ((Crafty.viewport.width/2)-($('#gamePopUpStatus').width()/2))+'px');	
+	$('#gamePopUpStatus').css('top', ((vh / 2) - ($('#gamePopUpStatus').height() / 2)) + 'px');
+	$('#gamePopUpStatus').css('left', ((vw / 2) - ($('#gamePopUpStatus').width() / 2)) + 'px');
 	$('#gamePopUpStatus').css('text-align', 'center');
 }
 
 function popUpDestroy() {
-	//destroy the popup.
-	$('#gamePopUp').css("visibility","hidden");
-	$('#gamePopUp').html("")
+	$('#gamePopUp').css("visibility", "hidden");
+	$('#gamePopUp').html("");
 	$('#gamePopUp').height(0);
 	$('#gamePopUp').width(0);
 }
 
 function popUpCreate(type, data) {
-	//fadeOutView(false, 300,0,0,.5);
-	fadeView({alpha:{start:0,end:.5},fadeTime:300})
-	Crafty('fade').addComponent('Mouse')
-	Crafty('fade').bind("MouseUp", function(MouseEvent) { 
-		fadeView({alpha:{start:.5,end:0},fadeTime:300})
-		popUpDestroy();
-	});
-	
+	var vw = HoLEngine.getWidth();
+	var vh = HoLEngine.getHeight();
+
+	fadeView({ alpha: { start: 0, end: 0.5 }, fadeTime: 300 });
+	if (HoLEngine.fadeState.overlay) {
+		HoLEngine.fadeState.overlay.eventMode = 'static';
+		HoLEngine.fadeState.overlay.on('pointerup', function() {
+			fadeView({ alpha: { start: 0.5, end: 0 }, fadeTime: 300 });
+			popUpDestroy();
+		});
+	}
+
 	if (type == 'endGame') {
-		$('#gamePopUp').css("visibility","visible");
-		$('#gamePopUp').css('top', (Crafty.viewport.height*.05)+'px');
-		$('#gamePopUp').css('left', (Crafty.viewport.width*.05)+'px');
-		$('#gamePopUp').height(Crafty.viewport.height*.8);
-		$('#gamePopUp').width(Crafty.viewport.width*.9);
+		$('#gamePopUp').css("visibility", "visible");
+		$('#gamePopUp').css('top', (vh * 0.05) + 'px');
+		$('#gamePopUp').css('left', (vw * 0.05) + 'px');
+		$('#gamePopUp').height(vh * 0.8);
+		$('#gamePopUp').width(vw * 0.9);
 		if (currentRoom == "x0y0z0") {
 			var isHome = true;
 			var lostClass = null;
-			var textLost = ['Home','Safe','At Base','Known','Found']
-			textLost = textLost[Math.floor(Math.random() * textLost.length)]
-			var leavingMessage = "End game now to save your achivements. Or continue to try increase them but be <strong>WARNED</strong> if you get lost your achivements are lost with you!"
+			var textLost = ['Home', 'Safe', 'At Base', 'Known', 'Found'];
+			textLost = textLost[Math.floor(Math.random() * textLost.length)];
+			var leavingMessage = "End game now to save your achivements. Or continue to try increase them but be <strong>WARNED</strong> if you get lost your achivements are lost with you!";
 		}
 		else {
 			var isHome = false;
-			var lostClass = "endGamePopUpTableColoured"
-			var textLost = ['LOST','AWOL','Missing','Lost','Unknown','Adrift','Disoriented','Vanished','Wandering','Wherabouts Unknown','Missing Presumed Dead','MIA','???']
-			textLost = textLost[Math.floor(Math.random() * textLost.length)]
-			var leavingMessage = "Lost? Cannot find your way? To many dead end corridors? Nothing looks farmilliar?<br /><br /> <strong>CAUTION</strong> all achivements from this exploration will be lost."
+			var lostClass = "endGamePopUpTableColoured";
+			var textLost = ['LOST', 'AWOL', 'Missing', 'Lost', 'Unknown', 'Adrift', 'Disoriented', 'Vanished', 'Wandering', 'Wherabouts Unknown', 'Missing Presumed Dead', 'MIA', '???'];
+			textLost = textLost[Math.floor(Math.random() * textLost.length)];
+			var leavingMessage = "Lost? Cannot find your way? To many dead end corridors? Nothing looks farmilliar?<br /><br /> <strong>CAUTION</strong> all achivements from this exploration will be lost.";
 		}
-	
+
 		var rank = getRank(userPlayer.score.actual);
 		var userPlayerSaved = JSON.parse(localStorage.playerSaveData);
 		var totalRank = getRank((parseInt(userPlayerSaved.score) + userPlayer.score.actual));
@@ -461,270 +453,163 @@ function popUpCreate(type, data) {
 
 		$('#popUpEndBtnImg').height(_tileSize);
 		$('#popUpConBtnImg').height(_tileSize);
-		$('#popUpBtnRow').height(_tileSize+2);
+		$('#popUpBtnRow').height(_tileSize + 2);
 	}
 	else if (type == 'hintRoom') {
-		$('#gamePopUp').css("visibility","visible");
-		$('#gamePopUp').css('top', (Crafty.viewport.height*.33)+'px');
-		$('#gamePopUp').css('left', (Crafty.viewport.width*.05)+'px');
-		$('#gamePopUp').height(Crafty.viewport.height*.15);
-		$('#gamePopUp').width(Crafty.viewport.width*.9);
+		$('#gamePopUp').css("visibility", "visible");
+		$('#gamePopUp').css('top', (vh * 0.33) + 'px');
+		$('#gamePopUp').css('left', (vw * 0.05) + 'px');
+		$('#gamePopUp').height(vh * 0.15);
+		$('#gamePopUp').width(vw * 0.9);
 
 		var visited = (rooms[currentRoom].visited);
-
 		if (visited == 1) {
 			$('#gamePopUp').html('<center><b>This is the FIRST time this room has been visited.</b></center>');
 		}
 		else {
 			$('#gamePopUp').html('<center><b>This room HAS been visited previously.</b></center>');
 		}
-		
 	}
 	else if (type == 'userFound') {
-		$('#gamePopUp').css("visibility","visible");
-		$('#gamePopUp').css('top', (Crafty.viewport.height*.25)+'px');
-		$('#gamePopUp').css('left', (Crafty.viewport.width*.05)+'px');
-		$('#gamePopUp').height(Crafty.viewport.height);
-		$('#gamePopUp').width(Crafty.viewport.width*.5);
+		$('#gamePopUp').css("visibility", "visible");
+		$('#gamePopUp').css('top', (vh * 0.25) + 'px');
+		$('#gamePopUp').css('left', (vw * 0.05) + 'px');
+		$('#gamePopUp').height(vh);
+		$('#gamePopUp').width(vw * 0.5);
 		if (typeof data === 'undefined') {
-			data = {userName:"",deviceUUID:""} 
+			data = { userName: "", deviceUUID: "" };
+		} else {
+			if (typeof data.userName === 'undefined') data.userName = "";
+			if (typeof data.deviceUUID === 'undefined') data.deviceUUID = "";
 		}
-		else {
-			if (typeof data.userName === 'undefined') {
-				data.userName = "" ;
-			}
-			if (typeof data.deviceUUID === 'undefined') {
-				data.deviceUUID = "" ;
-			}
-		}
-
-		var html = '<table id="inputLoginForm">\
-									<tr>\
-										<td colspan="2">\
-											<p class="containsTextNormalSmall">This device has the following user name associated with it.</p>\
-										</td>\
-									</tr>\
-									<tr>\
-										<br />\
-										<td class="containsTextNormal">Username: </td>\
-										<td>\
-											<input id="inputLoginUsername" class="inputFormSQL" type="text" value="' + data.username + '"/>\
-											<input id="inputLoginUUID" class="inputFormSQL" type="hidden" value="' + data.deviceUUID + '"/>\
-										</td>\
-										<br />\
-									</tr>\
-									<tr>\
-										<td colspan="2">\
-											<p class="containsTextNormalSmall">Click Continue to keep using this name or Change to update your username.</p>\
-										</td>\
-									</tr>\
-									<tr>\
-										<td>\
-											<center><input id="inputLoginSubmitYes" type="button" class="containsTextNormal" value="Continue" /><input id="inputLoginSubmitNo" type="button" class="containsTextNormal" value="Change" /></center>\
-										</td>\
-									</tr>\
-								</table>'
+		var html = '<table id="inputLoginForm"><tr><td colspan="2"><p class="containsTextNormalSmall">This device has the following user name associated with it.</p></td></tr><tr><td class="containsTextNormal">Username: </td><td><input id="inputLoginUsername" class="inputFormSQL" type="text" value="' + data.username + '"/><input id="inputLoginUUID" class="inputFormSQL" type="hidden" value="' + data.deviceUUID + '"/></td></tr><tr><td colspan="2"><p class="containsTextNormalSmall">Click Continue to keep using this name or Change to update your username.</p></td></tr><tr><td><center><input id="inputLoginSubmitYes" type="button" class="containsTextNormal" value="Continue" /><input id="inputLoginSubmitNo" type="button" class="containsTextNormal" value="Change" /></center></td></tr></table>';
 		$('#gamePopUp').html(html);
-		//fix Dimensions
-		$('#gamePopUp').width($('#inputLoginForm').width()*1.1);
-		$('#gamePopUp').height($('#inputLoginForm').height()*1.5);
-		$('#gamePopUp').css('top', ((Crafty.viewport.height/2)-($('#gamePopUp').height()/2))+'px');
-		$('#gamePopUp').css('left', ((Crafty.viewport.width/2)-($('#gamePopUp').width()/2))+'px');
-		
+		$('#gamePopUp').width($('#inputLoginForm').width() * 1.1);
+		$('#gamePopUp').height($('#inputLoginForm').height() * 1.5);
+		$('#gamePopUp').css('top', ((vh / 2) - ($('#gamePopUp').height() / 2)) + 'px');
+		$('#gamePopUp').css('left', ((vw / 2) - ($('#gamePopUp').width() / 2)) + 'px');
 	}
 	else if (type == 'register') {
-		$('#gamePopUp').css("visibility","visible");
-		$('#gamePopUp').css('top', (Crafty.viewport.height*.25)+'px');
-		$('#gamePopUp').css('left', (Crafty.viewport.width*.05)+'px');
-		$('#gamePopUp').height(Crafty.viewport.height);
-		$('#gamePopUp').width(Crafty.viewport.width*.5);
-
+		$('#gamePopUp').css("visibility", "visible");
+		$('#gamePopUp').css('top', (vh * 0.25) + 'px');
+		$('#gamePopUp').css('left', (vw * 0.05) + 'px');
+		$('#gamePopUp').height(vh);
+		$('#gamePopUp').width(vw * 0.5);
 		if (typeof data === 'undefined') {
-			data = {userName:"",deviceUUID:""} 
+			data = { userName: "", deviceUUID: "" };
+		} else {
+			if (typeof data.userName === 'undefined') data.userName = "";
+			if (typeof data.deviceUUID === 'undefined') data.deviceUUID = "";
 		}
-		else {
-			if (typeof data.userName === 'undefined') {
-				data.userName = "" ;
-			}
-			if (typeof data.deviceUUID === 'undefined') {
-				data.deviceUUID = "" ;
-			}
-		}
-
-		var html = '<form id="userRefistration"><table id="inputregistrationForm">\
-									<tr>\
-										<td colspan="2">\
-											<p class="containsText">Account Registration</p>\
-										</td>\
-									</tr>\
-									<tr>\
-										<td class="containsTextNormal">Username: </td>\
-										<td>\
-											<input id="inputRegisterUsername" class="inputFormSQL" type="text" value="' + data.userName + '"/>\
-											<input id="inputRegisterUUID" class="inputFormSQL" type="hidden" value="' + data.deviceUUID + '"/>\
-										</td>\
-									</tr>\
-									<tr>\
-										<td>\
-											<p>Already Registerd? <a id="inputRegisterLoginForm" href="#">Login Here</a></p>\
-										</td>\
-										<td>\
-											<center><input id="inputRegisterSubmit" type="button" class="containsTextNormal" value="Register" /></center>\
-											<center><input id="inputRegisterClose" type="button" class="containsTextNormal" value="Close" /></center>\
-										</td>\
-									</tr>\
-								</table></form>'
+		var html = '<form id="userRefistration"><table id="inputregistrationForm"><tr><td colspan="2"><p class="containsText">Account Registration</p></td></tr><tr><td class="containsTextNormal">Username: </td><td><input id="inputRegisterUsername" class="inputFormSQL" type="text" value="' + data.userName + '"/><input id="inputRegisterUUID" class="inputFormSQL" type="hidden" value="' + data.deviceUUID + '"/></td></tr><tr><td><p>Already Registerd? <a id="inputRegisterLoginForm" href="#">Login Here</a></p></td><td><center><input id="inputRegisterSubmit" type="button" class="containsTextNormal" value="Register" /></center><center><input id="inputRegisterClose" type="button" class="containsTextNormal" value="Close" /></center></td></tr></table></form>';
 		$('#gamePopUp').html(html);
-
-		//fix Dimensions
-		$('#gamePopUp').width($('#inputregistrationForm').width()*1.1);
-		$('#gamePopUp').height($('#inputregistrationForm').height()*1.5);
-		$('#gamePopUp').css('top', ((Crafty.viewport.height/2)-($('#gamePopUp').height()/2))+'px');
-		$('#gamePopUp').css('left', ((Crafty.viewport.width/2)-($('#gamePopUp').width()/2))+'px');
-		
+		$('#gamePopUp').width($('#inputregistrationForm').width() * 1.1);
+		$('#gamePopUp').height($('#inputregistrationForm').height() * 1.5);
+		$('#gamePopUp').css('top', ((vh / 2) - ($('#gamePopUp').height() / 2)) + 'px');
+		$('#gamePopUp').css('left', ((vw / 2) - ($('#gamePopUp').width() / 2)) + 'px');
 	}
-	else if (type == 'tutorial_1') {
-		//load tutorial.js
-		tutorial_1();		
-	}
-	else if (type == 'tutorial_2') {
-		//load tutorial.js
-		tutorial_2();		
-	}
-	else if (type == 'tutorial_3') {
-		//load tutorial.js
-		tutorial_3();		
-	}
-	else if (type == 'tutorial_4') {
-		//load tutorial.js
-		tutorial_4();		
-	}
-	else if (type == 'tutorial_5') {
-		//load tutorial.js
-		tutorial_5();		
-	}
-	else if (type == 'tutorial_6') {
-		//load tutorial.js
-		tutorial_6();		
-	}
+	else if (type == 'tutorial_1') { tutorial_1(); }
+	else if (type == 'tutorial_2') { tutorial_2(); }
+	else if (type == 'tutorial_3') { tutorial_3(); }
+	else if (type == 'tutorial_4') { tutorial_4(); }
+	else if (type == 'tutorial_5') { tutorial_5(); }
+	else if (type == 'tutorial_6') { tutorial_6(); }
 	else if (type == 'options') {
-		$('#gamePopUp').css("visibility","visible");
-		$('#gamePopUp').css('top', (Crafty.viewport.height*.25)+'px');
-		$('#gamePopUp').css('left', (Crafty.viewport.width*.05)+'px');
-		$('#gamePopUp').height(Crafty.viewport.height);
-		$('#gamePopUp').width(Crafty.viewport.width*.5);
+		$('#gamePopUp').css("visibility", "visible");
+		$('#gamePopUp').css('top', (vh * 0.25) + 'px');
+		$('#gamePopUp').css('left', (vw * 0.05) + 'px');
+		$('#gamePopUp').height(vh);
+		$('#gamePopUp').width(vw * 0.5);
 
-		var html = '<form id="Options"><table id="optionsForm">\
-									<tr>\
-										<td colspan="2">\
-											<p class="containsText">Game Options</p>\
-										</td>\
-									</tr>\
-									<tr>\
-										<td class="containsTextNormal">Movement Speed: </td>\
-									</tr>\
-									<tr>\
-										<tr>\
-											<td class="containsTextNormal">Music: </td>\
-										</tr>\
-										<tr>\
-											<td class="containsTextNormal">Door Sound: </td>\
-										</tr>\
-										<tr>\
-											<td class="containsTextNormal">Foot Steps: </td>\
-										</tr>\
-										<tr>\
-											<td class="containsTextNormal">All Sounds: </td>\
-										</tr>\
-										<td>\
-											<center><input id="optionsSubmit" type="button" class="containsTextNormal" value="Save" /></center>\
-										</td>\
-									</tr>\
-								</table></form>'
+		var html = '<form id="Options"><table id="optionsForm"><tr><td colspan="2"><p class="containsText">Game Options</p></td></tr><tr><td class="containsTextNormal">Movement Speed: </td></tr><tr><td class="containsTextNormal">Music: </td></tr><tr><td class="containsTextNormal">Door Sound: </td></tr><tr><td class="containsTextNormal">Foot Steps: </td></tr><tr><td class="containsTextNormal">All Sounds: </td></tr><tr><td><center><input id="optionsSubmit" type="button" class="containsTextNormal" value="Save" /></center></td></tr></table></form>';
 		$('#gamePopUp').html(html);
-
-		//fix Dimensions
-		$('#gamePopUp').width($('#optionsForm').width()*4);
-		$('#gamePopUp').height($('#optionsForm').height()*2.5);
-		$('#gamePopUp').css('top', ((Crafty.viewport.height/2)-($('#gamePopUp').height()/2))+'px');
-		$('#gamePopUp').css('left', ((Crafty.viewport.width/2)-($('#gamePopUp').width()/2))+'px');	
+		$('#gamePopUp').width($('#optionsForm').width() * 4);
+		$('#gamePopUp').height($('#optionsForm').height() * 2.5);
+		$('#gamePopUp').css('top', ((vh / 2) - ($('#gamePopUp').height() / 2)) + 'px');
+		$('#gamePopUp').css('left', ((vw / 2) - ($('#gamePopUp').width() / 2)) + 'px');
 	}
 	mobileFontSize();
-	
 }
 
 function mobileFontSize() {
-	if (mobileCheck()) {
-		$('.containsText').css({'font-size': (_tileSize*.75) + 'px'});
-		$('#endGamePopUpTable td').css({'font-size': (_tileSize*.4) + 'px'});
-		$('#endGamePopUpTable th').css({'font-size': (_tileSize*.45) + 'px'});
-	}
-	else {
-		$('.containsText').css({'font-size': (_tileSize*.75) + 'px'});
-		$('#endGamePopUpTable td').css({'font-size': (_tileSize*.4) + 'px'});
-		$('#endGamePopUpTable th').css({'font-size': (_tileSize*.45) + 'px'});
-	}
+	$('.containsText').css({ 'font-size': (_tileSize * 0.75) + 'px' });
+	$('#endGamePopUpTable td').css({ 'font-size': (_tileSize * 0.4) + 'px' });
+	$('#endGamePopUpTable th').css({ 'font-size': (_tileSize * 0.45) + 'px' });
 }
 
-//display hints
 function updateRoomHints(amount) {
-	//check if there are hints and change image
-	if (Crafty("btnHintRoomAmt").length != 0) {
-		Crafty("btnHintRoomAmt").destroy();
+	if (!hudElements.btnHintRoom) return;
+	if (hudElements.btnHintRoomAmt) {
+		hudElements.btnHintRoomAmt.destroy();
+		hudElements.btnHintRoomAmt = null;
 	}
 	if (amount == 0) {
-		Crafty("btnHintRoom").sprite(5,0);
+		hudElements.btnHintRoom.texture = HoLEngine.textures.ui_room_off || hudElements.btnHintRoom.texture;
 	}
 	else {
-		Crafty("btnHintRoom").sprite(4,0);
-		Crafty.e('btnHintRoomAmt, 2D,' + renderEngine + ', Text, Tween').attr({x: Crafty("btnHintRoom")._x + (Crafty("btnHintRoom")._w*.75), y: Crafty("btnHintRoom")._y + (Crafty("btnHintRoom")._h*.25) - (_tileSize/4), w: _tileSize/4, h: _tileSize/4, z: 2501}).text(amount).textColor('#FFFFFF').textFont({ wight: 'bold', family: 'Mono',size: (_tileSize/4) + 'px'}).unselectable();
-		Crafty("btnHintRoom").attach(Crafty("btnHintRoomAmt"));
+		hudElements.btnHintRoom.texture = HoLEngine.textures.ui_room_on || hudElements.btnHintRoom.texture;
+		var txt = new PIXI.Text(String(amount), {
+			fontFamily: 'monospace',
+			fontWeight: 'bold',
+			fontSize: Math.max(12, Math.round(_tileSize / 4)),
+			fill: 0xffffff
+		});
+		txt.x = hudElements.btnHintRoom.x + hudElements.btnHintRoom.width * 0.75;
+		txt.y = hudElements.btnHintRoom.y + hudElements.btnHintRoom.height * 0.1;
+		HoLEngine.layers.hud.addChild(txt);
+		hudElements.btnHintRoomAmt = txt;
 	}
 }
 
 function updateDoorHints(amount) {
-	//check if there are hints and change image
-	if (Crafty("btnHintDoorsAmt").length != 0) {
-		Crafty("btnHintDoorsAmt").destroy();
+	if (!hudElements.btnHintDoors) return;
+	if (hudElements.btnHintDoorsAmt) {
+		hudElements.btnHintDoorsAmt.destroy();
+		hudElements.btnHintDoorsAmt = null;
 	}
 	if (amount == 0) {
-		Crafty("btnHintDoors").sprite(3,0);
+		hudElements.btnHintDoors.texture = HoLEngine.textures.ui_door_off || hudElements.btnHintDoors.texture;
 		return;
 	}
 	else {
-		Crafty("btnHintDoors").sprite(2,0);
-		Crafty.e('btnHintDoorsAmt, 2D,' + renderEngine + ', Text, Tween').attr({x: Crafty("btnHintDoors")._x + (Crafty("btnHintDoors")._w*.75), y: Crafty("btnHintDoors")._y + (Crafty("btnHintDoors")._h*.25) - (_tileSize/4), w: _tileSize/4, h: _tileSize/4, z: 2501}).text(amount).textColor('#FFFFFF').textFont({ wight: 'bold', family: 'Mono',size: (_tileSize/4) + 'px'}).unselectable();
-		Crafty("btnHintDoors").attach(Crafty("btnHintDoorsAmt"));
+		hudElements.btnHintDoors.texture = HoLEngine.textures.ui_door_on || hudElements.btnHintDoors.texture;
+		var txt = new PIXI.Text(String(amount), {
+			fontFamily: 'monospace',
+			fontWeight: 'bold',
+			fontSize: Math.max(12, Math.round(_tileSize / 4)),
+			fill: 0xffffff
+		});
+		txt.x = hudElements.btnHintDoors.x + hudElements.btnHintDoors.width * 0.75;
+		txt.y = hudElements.btnHintDoors.y + hudElements.btnHintDoors.height * 0.1;
+		HoLEngine.layers.hud.addChild(txt);
+		hudElements.btnHintDoorsAmt = txt;
 	}
 }
 
 function optionsMenu() {
-	fadeOutView(false, 300,0,0,.5);
 	alert(localStorage.playerUUID);
 }
 
 function displayAccounts() {
-	if (typeof SERVERNAME == 'undefined'){ return false; }
-	$('#accountsContainer').css("visibility","visible");
+	if (typeof SERVERNAME == 'undefined') { return false; }
+	var vw = HoLEngine.getWidth();
+	var vh = HoLEngine.getHeight();
+	$('#accountsContainer').css("visibility", "visible");
 	$('#accountsContainer').css('top', '0px');
-	$('#accountsContainer').height(Crafty.viewport.height*.25);
-	$('#accountsContainer').width(Crafty.viewport.width*.8);
-	$('#accountsContainer').css('left', (Crafty.viewport.width - $('#accountsContainer').width())+'px');
-	//checked if logged in
-	var logedin = false;
-	var html;	
-	if (typeof sessionStorage.username !== 'undefined') {
-		logedin = true;
-	}
+	$('#accountsContainer').height(vh * 0.25);
+	$('#accountsContainer').width(vw * 0.8);
+	$('#accountsContainer').css('left', (vw - $('#accountsContainer').width()) + 'px');
+	var logedin = (typeof sessionStorage.username !== 'undefined');
+	var html;
 	if (logedin) {
 		var roomJumeUser = localStorage.username;
 		html = '<div id="accountsDivs"><p>' + roomJumeUser + ' is logged in. <a id="accountsLogout" href="#">logout</a></p></div>';
 	}
 	else {
 		html = '<a id="accountsRegister" href="#">Register/Login</a></div>';
-		if (typeof localStorage.username !== 'undefined'){
-			popUpCreate('register',{"userName":localStorage.username});
-		} else { 
+		if (typeof localStorage.username !== 'undefined') {
+			popUpCreate('register', { "userName": localStorage.username });
+		} else {
 			popUpCreate('register');
 		}
 	}
@@ -733,26 +618,23 @@ function displayAccounts() {
 }
 
 function hideAccounts() {
-	//destroy the accounts info.
-	$('#accountsContainer').css("visibility","hidden");
+	$('#accountsContainer').css("visibility", "hidden");
 	$('#accountsContainer').html("");
 	$('#accountsContainer').height(0);
 	$('#accountsContainer').width(0);
 }
 
 function accountsClickHandlers() {
-	$( "#accountsContainer" ).on('mouseup', '#accountsRegister' ,function() {
-		console.log('clicked register');
-		//check if username is created in localstorage
-		if (typeof localStorage.username !== 'undefined'){
-			popUpCreate('register',{"userName":localStorage.username});
-		} else { 
-			popUpCreate('register'); 
-		}	
+	$("#accountsContainer").on('mouseup', '#accountsRegister', function() {
+		if (typeof localStorage.username !== 'undefined') {
+			popUpCreate('register', { "userName": localStorage.username });
+		} else {
+			popUpCreate('register');
+		}
 	});
 
-	$( "#accountsContainer" ).on('mouseup', '#accountsLogout' ,function() {
+	$("#accountsContainer").on('mouseup', '#accountsLogout', function() {
 		sessionStorage.removeItem('username');
 		displayAccounts();
-	});	
+	});
 }

@@ -97,8 +97,8 @@ $(document).ready(function() {
 	popUpClickHandlers();
 	accountsClickHandlers();
 	
-	//Start crafty
-	beginCrafty();
+	//Start PixiJS Engine
+	beginEngine();
 });
 
 function mobileCheck() {
@@ -108,10 +108,6 @@ function mobileCheck() {
 }
 
 function verifySeed() {
-	//interesting seeds
-	//1748(1x1 room with door, 6877(only three rooms), 92166(only 3 rooms), 53769 (only 2 rooms)
-	//No doors, 8696
-	//Broken Seeds
 	var brokenSeeds = [1814,98351,92166,8696,53769];
 	if (brokenSeeds.indexOf(gameSeed) != -1) {
 		genGameSeed();
@@ -120,65 +116,37 @@ function verifySeed() {
 }
 
 function genGameSeed() {
-		gameSeed = Math.floor((Math.random() * gameSeeds) + 1); //TODO DEBUG Increase to 100000
+		gameSeed = Math.floor((Math.random() * gameSeeds) + 1);
 		verifySeed();
 }
 
-function beginCrafty() {
-	// Initialize and start our game
-	//get width and heigt of our game screen.
-	//var gameClientWidth = document.getElementById('gameviewDOM').clientWidth;
-	
-	setTimeout(function() {			
+function beginEngine() {
+	setTimeout(function() {
 		var gameClientWidth = $(window).width();
 		var gameClientHeight = $(window).height();
-		//get new tile size
-		//11 tiles wide
 		var minWidth = Math.floor(gameClientWidth/(maxWidth+1));
 		var minHeight = Math.floor(gameClientHeight/(maxHeight+3));
-		if (minWidth >= minHeight) { 
+		if (minWidth >= minHeight) {
 			_tileSize = minHeight;
 		}
 		else { _tileSize = minWidth; }
-		//minimize if required
-		//if (gameClientWidth > 600) { gameClientWidth = 600; $('#gameviewDOM').width(600); }
-		//if (gameClientHeight > 700) { gameClientHeight = 700; $('#gameviewDOM').height(700); }
-	
+
 		console.log(gameClientWidth + "width x height" + gameClientHeight);
-		// Start crafty and set a background color so that we can see it's working.
-		console.log("ready to start Crafty");
-		Crafty.mobile = false;
-		Crafty.init();
-		//Crafty.background('#8ed2fa'); //niceblue
-		//Crafty.background('#FCF0AD'); //Canary yellow
-		//Crafty.background('#E9E74A'); //yellowy not good on mobile
-		//Crafty.background('#FFFFC0');
+		HoLEngine.init(gameClientWidth, gameClientHeight);
 		mobileFontSize();
 		if (mobileCheck()) {
 			_tileSize = Math.floor(_tileSize*1.15);
-			$('.containsText').css({'font-size': (_tileSize*.75) + 'px'});
-			Crafty.viewport.init(gameClientWidth,gameClientHeight);
 		}
-		else {
-			$('.containsText').css({'font-size': (_tileSize*.75) + 'px'});
-			//_tileSize = Math.floor(_tileSize*1.15);
-			//Crafty.viewport.init(12*_tileSize,gameClientHeight);
-		}
-		Crafty.background('#FFFFC0 url(res/img/ui/background.png) center center');
-		//start game or loading scene
-		//Crafty.timer.FPS(30);
-		//Crafty.viewport.clampToEntities = false;
-		Crafty.scene('Loading');
+		$('.containsText').css({'font-size': (_tileSize*.75) + 'px'});
+
+		startLoadingScene();
 
 		//Attempt Login
 		if ((typeof localStorage.username == 'undefined' || typeof localStorage.uuid == 'undefined') && typeof SERVERNAME != 'undefined') {
 			popUpDestroy();
 			popUpCreate('register');
-		}	
-			
-	}, 300);
-
-	
+		}
+	}, 150);
 };
 
 function getOrdinal(n){
