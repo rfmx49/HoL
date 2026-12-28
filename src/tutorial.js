@@ -1,11 +1,11 @@
 function tutWelcome() {
-	setTimeout(function() {
+	setTimeout(function () {
 		popUpCreate("tutorial_1");
 	}, 500);
 }
 
 function tutorial_1() {
-	setTimeout(function() {
+	setTimeout(function () {
 		tutToggleHints(false);
 		tutToggleScore(false);
 	}, 500);
@@ -17,7 +17,7 @@ function tutorial_1() {
 	$('#gamePopUp').height(vh * 0.65);
 	$('#gamePopUp').width(vw * 0.9);
 
-	$('#gamePopUp').html('<center><b>Welcome to HoL</b></center><div class="tutorialDiv"><p>HoL places you inside a maze of office rooms. Your objective is to visit as many offices as possible. The catch is you must return to same room you began in.</p><p>Sounds easy enough right?</p><p>Well this office building is no ordianry office building, this is no ordianry maze.</p><br /><p><b>Step 1: </b> Explore your first room by clicking/tapping the door in this room.</p><br /><div class="popUpImgContain, tutorialImageCenter" id="popUpConBtnImg"></div></div>');
+	$('#gamePopUp').html('<center><b>Welcome to HoL</b></center><div class="tutorialDiv"><p>HoL places you inside a maze of office rooms. Your objective is to visit as many offices as possible. The catch is you must return to same room you began in.</p><p>Sounds easy enough right?</p><p>Well this office building is no ordianry office building, this is no ordianry maze.</p><br /><p><b>Step 1: </b> Explore your first room by clicking/tapping the door in this room.</p><br /><div class="popUpImgContain tutorialImageCenter" id="popUpConBtnImg"></div></div>');
 
 	$('.tutorialDiv').css({ 'font-size': (_tileSize * 0.4) + 'px' });
 	$('#popUpConBtnImg').height(_tileSize);
@@ -46,13 +46,13 @@ function tutorial_check() {
 }
 
 function tutorial_2() {
-	setTimeout(function() {
+	setTimeout(function () {
 		tutToggleHints(false);
 	}, 500);
 	tutToggleScore(true);
 
 	if (HoLEngine.roomTiles["5_3"]) {
-		HoLEngine.roomTiles["5_3"].customClickHandler = function() {
+		HoLEngine.roomTiles["5_3"].customClickHandler = function () {
 			popUpCreateStatus({ message: "Please explore a different room." });
 		};
 	}
@@ -73,12 +73,12 @@ function tutorial_2() {
 }
 
 function tutorial_3() {
-	setTimeout(function() {
+	setTimeout(function () {
 		tutToggleHints(false);
 	}, 500);
 
 	if (HoLEngine.roomTiles["1_5"]) {
-		HoLEngine.roomTiles["1_5"].customClickHandler = function() {
+		HoLEngine.roomTiles["1_5"].customClickHandler = function () {
 			popUpCreateStatus({ message: "Please explore a different room." });
 		};
 	}
@@ -115,7 +115,7 @@ function tutorial_4() {
 }
 
 function tutorial_5() {
-	setTimeout(function() {
+	setTimeout(function () {
 		tutToggleHints(true);
 	}, 500);
 	var vh = HoLEngine.getHeight();

@@ -29,7 +29,7 @@ var HoLEngine = {
 	},
 	currentScene: null,
 
-	init: function(width, height) {
+	init: function (width, height) {
 		var self = this;
 		this.app = new PIXI.Application({
 			width: width || window.innerWidth,
@@ -70,26 +70,26 @@ var HoLEngine = {
 		this._initFadeLayer();
 
 		// Main ticker
-		this.app.ticker.add(function(delta) {
+		this.app.ticker.add(function (delta) {
 			self._updateTweens(delta);
 			self._updateParticles(delta);
 			self._updateAtmosphere(delta);
 		});
 
-		window.addEventListener('resize', function() {
+		window.addEventListener('resize', function () {
 			self.onResize();
 		});
 	},
 
-	getWidth: function() {
+	getWidth: function () {
 		return this.app ? this.app.screen.width : window.innerWidth;
 	},
 
-	getHeight: function() {
+	getHeight: function () {
 		return this.app ? this.app.screen.height : window.innerHeight;
 	},
 
-	onResize: function() {
+	onResize: function () {
 		if (!this.app) return;
 		this.app.renderer.resize(window.innerWidth, window.innerHeight);
 		var w = this.getWidth();
@@ -111,7 +111,7 @@ var HoLEngine = {
 		}
 	},
 
-	_initBackground: function() {
+	_initBackground: function () {
 		var w = this.getWidth();
 		var h = this.getHeight();
 		// Subtle drifting dust motes in the abyss
@@ -138,7 +138,7 @@ var HoLEngine = {
 		}
 	},
 
-	_updateParticles: function(delta) {
+	_updateParticles: function (delta) {
 		var w = this.getWidth();
 		var h = this.getHeight();
 		for (var i = 0; i < this.particles.length; i++) {
@@ -152,7 +152,7 @@ var HoLEngine = {
 		}
 	},
 
-	_createRadialTexture: function(size, stops) {
+	_createRadialTexture: function (size, stops) {
 		var canvas = document.createElement('canvas');
 		canvas.width = size;
 		canvas.height = size;
@@ -167,7 +167,7 @@ var HoLEngine = {
 		return PIXI.Texture.from(canvas);
 	},
 
-	_initAtmosphere: function() {
+	_initAtmosphere: function () {
 		var w = this.getWidth();
 		var h = this.getHeight();
 
@@ -234,12 +234,12 @@ var HoLEngine = {
 		this.layers.atmosphere.visible = false;
 	},
 
-	setAtmosphereEnabled: function(enabled) {
+	setAtmosphereEnabled: function (enabled) {
 		this.atmosphere.enabled = !!enabled;
 		this.layers.atmosphere.visible = !!enabled;
 	},
 
-	_updateAtmosphere: function(delta) {
+	_updateAtmosphere: function (delta) {
 		if (!this.atmosphere.enabled || !this.app) return;
 
 		this.atmosphere.flickerTime += delta * 0.05;
@@ -321,7 +321,7 @@ var HoLEngine = {
 		lightScene.destroy({ children: true });
 	},
 
-	_initFadeLayer: function() {
+	_initFadeLayer: function () {
 		var w = this.getWidth();
 		var h = this.getHeight();
 		var overlay = new PIXI.Graphics();
@@ -335,7 +335,7 @@ var HoLEngine = {
 	},
 
 	// Frame-based tweening
-	tween: function(target, props, durationMs, onComplete) {
+	tween: function (target, props, durationMs, onComplete) {
 		if (!target) {
 			if (onComplete) onComplete();
 			return null;
@@ -360,7 +360,7 @@ var HoLEngine = {
 		return tw;
 	},
 
-	cancelTweensFor: function(target) {
+	cancelTweensFor: function (target) {
 		for (var i = 0; i < this.tweens.length; i++) {
 			if (this.tweens[i].target === target) {
 				this.tweens[i].cancelled = true;
@@ -368,7 +368,7 @@ var HoLEngine = {
 		}
 	},
 
-	_updateTweens: function(delta) {
+	_updateTweens: function (delta) {
 		var dtMs = delta * (1000 / 60);
 		for (var i = this.tweens.length - 1; i >= 0; i--) {
 			var tw = this.tweens[i];
@@ -391,25 +391,26 @@ var HoLEngine = {
 		}
 	},
 
-	clearWorld: function() {
+	clearWorld: function () {
 		this.layers.world.removeChildren();
 		this.roomContainer = null;
 		this.roomTiles = {};
 		this.roomDoors = {};
 	},
 
-	clearHud: function() {
+	clearHud: function () {
 		this.layers.hud.removeChildren();
 	},
 
-	clearMenu: function() {
+	clearMenu: function () {
 		this.layers.menu.removeChildren();
 	},
 
 	// Slice a BaseTexture into named textures
-	sliceSheet: function(baseTexture, tileW, tileH, map) {
+	sliceSheet: function (baseTexture, tileW, tileH, map, standalone) {
 		var bw = baseTexture.width || tileW;
 		var bh = baseTexture.height || tileH;
+		var src = standalone && baseTexture.resource && baseTexture.resource.source;
 		for (var name in map) {
 			if (map.hasOwnProperty(name)) {
 				var coords = map[name];
@@ -417,13 +418,22 @@ var HoLEngine = {
 				var ry = Math.min(coords[1] * tileH, Math.max(0, bh - 1));
 				var rw = Math.min(tileW, bw - rx);
 				var rh = Math.min(tileH, bh - ry);
-				var rect = new PIXI.Rectangle(rx, ry, rw, rh);
-				this.textures[name] = new PIXI.Texture(baseTexture, rect);
+				if (src) {
+					var canvas = document.createElement('canvas');
+					canvas.width = rw;
+					canvas.height = rh;
+					var ctx = canvas.getContext('2d');
+					ctx.drawImage(src, rx, ry, rw, rh, 0, 0, rw, rh);
+					this.textures[name] = PIXI.Texture.from(canvas);
+				} else {
+					var rect = new PIXI.Rectangle(rx, ry, rw, rh);
+					this.textures[name] = new PIXI.Texture(baseTexture, rect);
+				}
 			}
 		}
 	},
 
-	sliceReel: function(baseTexture, frameW, frameH, frameCount) {
+	sliceReel: function (baseTexture, frameW, frameH, frameCount) {
 		var frames = [];
 		var bw = baseTexture.width || frameW;
 		var bh = baseTexture.height || frameH;

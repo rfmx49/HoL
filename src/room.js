@@ -202,8 +202,8 @@ function centerRoom(){
 	var roomW = floorMap[0].length * _tileSize;
 	var roomH = floorMap.length * _tileSize;
 	HoLEngine.roomContainer.pivot.set(roomW / 2, roomH / 2);
-	HoLEngine.roomContainer.x = HoLEngine.getWidth() / 2;
-	HoLEngine.roomContainer.y = HoLEngine.getHeight() / 2;
+	HoLEngine.roomContainer.x = Math.round(HoLEngine.getWidth() / 2);
+	HoLEngine.roomContainer.y = Math.round(HoLEngine.getHeight() / 2);
 }
 
 function setDoor(tileX, tileY){
@@ -576,10 +576,10 @@ function drawRoom() {
 					(function(r, c, fStyle) {
 						drawRoomQueue.push(function() {
 							var sp = new PIXI.Sprite(HoLEngine.textures['floor_' + fStyle] || PIXI.Texture.WHITE);
-							sp.x = c * _tileSize;
-							sp.y = r * _tileSize;
-							sp.width = _tileSize;
-							sp.height = _tileSize;
+							sp.x = Math.round(c * _tileSize);
+							sp.y = Math.round(r * _tileSize);
+							sp.width = _tileSize + 0.5;
+							sp.height = _tileSize + 0.5;
 							sp.zIndex = 10;
 							HoLEngine.roomContainer.addChild(sp);
 							HoLEngine.roomTiles[r + '_' + c] = createTileEntity(r, c, sp, true);

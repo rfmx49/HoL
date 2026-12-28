@@ -96,7 +96,10 @@ function sliceAllTextures(bt) {
 			"wall_corner_out": [0, 4],
 			"wall_corner_in": [1, 4],
 			"wall_straight": [3, 4],
-			"door_frame": [4, 4],
+			"door_frame": [4, 4]
+		});
+		// Isolate floor tiles onto standalone textures to prevent WebGL edge bleeding
+		HoLEngine.sliceSheet(bt["rooms/spritesheetx2.png"], 100, 100, {
 			"floor_1": [1, 1],
 			"floor_2": [1, 2],
 			"floor_3": [2, 1],
@@ -105,7 +108,7 @@ function sliceAllTextures(bt) {
 			"floor_6": [3, 2],
 			"floor_7": [4, 1],
 			"floor_8": [4, 2]
-		});
+		}, true);
 	}
 
 	if (bt["rooms/furniture/furniture1x1.png"]) {

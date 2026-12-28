@@ -221,3 +221,6 @@ pip-log.txt
 #Mr Developer
 .mr.developer.cfg
 src/cordova.js
+
+# Node.js
+node_modules/
