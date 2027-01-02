@@ -4,53 +4,44 @@ function removeSeedInput() {
 	$('#inputSeed').remove();
 }
 
-function makeMenuButton(texKey, x, y, w, h, onClick) {
-	var btn = new PIXI.Sprite(HoLEngine.textures[texKey] || PIXI.Texture.WHITE);
-	btn.x = x;
-	btn.y = y;
-	btn.width = w;
-	btn.height = h;
-	btn.eventMode = 'static';
-	btn.cursor = 'pointer';
-	btn.alpha = 0.92;
-	btn.on('pointerover', function () {
-		btn.alpha = 1.0;
-		btn.tint = 0xfff3d6;
-	});
-	btn.on('pointerout', function () {
-		btn.alpha = 0.92;
-		btn.tint = 0xffffff;
-	});
-	btn.on('pointerup', onClick);
-	return btn;
-}
-
 function startMenuScene() {
 
 	HoLEngine.currentScene = 'Menu';
+
 	HoLEngine.clearMenu();
 	HoLEngine.clearWorld();
 	HoLEngine.clearHud();
 
 	HoLEngine.setAtmosphereEnabled(false);
+
 	removeSeedInput();
 
 	const vw = HoLEngine.getWidth();
 	const vh = HoLEngine.getHeight();
 
 	const menu = HoLEngine.layers.menu;
+	const UI = HOLUI;
+	const panelW = Math.min(440, vw - 32);
+	const panelH = Math.min(500, vh - 32);
 
-	// Background
-	UIDraw.background(menu, vw, vh);
+	const panelX = Math.round((vw - panelW) / 2);
+	const panelY = Math.round((vh - panelH) / 2);
 
-	// Main panel
-	const panelW = Math.min(vw * 0.36, 460);
-	const panelH = 490;
+	const btnW = panelW - 60;
+	const btnH = Math.min(
+		48,
+		Math.max(34, (panelH - 180) / 6)
+	);
 
-	const panelX = (vw - panelW) / 2;
-	const panelY = (vh - panelH) / 2;
+	const gap = 10;
 
-	UIDraw.panel(
+	const btnX = panelX + 30;
+	const btnY = panelY + 130;
+
+	HOLUI.Draw.background(menu, vw, vh);
+
+	// Main menu panel
+	HOLUI.Draw.panel(
 		menu,
 		panelX,
 		panelY,
@@ -58,124 +49,235 @@ function startMenuScene() {
 		panelH
 	);
 
-	// Header
-	const title = new PIXI.Text('HOUSE OF LEAVES', {
-		fontFamily: 'Arial',
-		fontSize: 28,
-		fontWeight: 'bold',
-		fill: UITheme.colors.text,
-		letterSpacing: 3
-	});
-
-	title.anchor.set(0.5);
-	title.x = vw / 2;
-	title.y = panelY + 45;
-
-	menu.addChild(title);
-
-	const subtitle = new PIXI.Text(
-		'BUILDING EXPLORATION SYSTEM',
+	HOLUI.Draw.text(
+		menu,
+		'HALLS OF LEAVES',
+		vw / 2,
+		panelY + 35,
 		{
-			fontFamily: 'Arial',
-			fontSize: 10,
-			fill: UITheme.colors.textMuted,
-			letterSpacing: 2
+			fontSize: 27,
+			bold: true,
+			letterSpacing: 3,
+			anchor: { x: 0.5, y: 0 }
 		}
 	);
 
-	subtitle.anchor.set(0.5);
-	subtitle.x = vw / 2;
-	subtitle.y = panelY + 75;
+	HOLUI.Draw.text(
+		menu,
+		'', //subtitle text
+		vw / 2,
+		panelY + 73,
+		{
+			fontSize: 10,
+			color: UI.Theme.colors.textMuted,
+			letterSpacing: 2,
+			anchor: { x: 0.5, y: 0 }
+		}
+	);
 
-	menu.addChild(subtitle);
-
-	UIDraw.separator(
+	HOLUI.Draw.separator(
 		menu,
 		panelX + 25,
-		panelY + 100,
+		panelY + 105,
 		panelW - 50
 	);
 
-	// Buttons
-	const btnW = panelW - 60;
-	const btnH = 48;
-	const gap = 12;
-
-	const startX = panelX + 30;
-	const startY = panelY + 125;
-
-	const buttons = [
-		{
-			text: 'New Game',
-			icon: faPlay,
-			primary: true,
-			action: () => {
-				playSound('menu_select');
-				_tutorial = false;
-				userPlayer = new playerObj();
-				genGameSeed();
-				startGameScene();
-			}
-		},
-		{
-			text: 'Continue',
-			icon: faRotateRight,
-			action: () => {
-				playSound('menu_select');
-				_tutorial = false;
-				gameSeed = localStorage.lastSeed || gameSeed;
-				userPlayer = new playerObj();
-				startGameScene();
-			}
-		},
-		{
-			text: 'Challenge',
-			icon: faTrophy,
-			action: () => {
-				playSound('menu_select');
-				// Open challenge submenu
-			}
-		},
-		{
-			text: 'Tutorial',
-			icon: faBookOpen,
-			action: () => {
-				playSound('menu_select');
-				_tutorial = true;
-				gameSeed = 11245;
-				userPlayer = new playerObj();
-				startGameScene();
-			}
-		},
-		{
-			text: 'Statistics',
-			icon: faChartColumn,
-			action: () => {
-				playSound('menu_select');
-			}
-		},
-		{
-			text: 'Options',
-			icon: faGear,
-			action: () => {
-				playSound('menu_select');
-				popUpCreate('options');
-			}
-		}
-	];
-
-	buttons.forEach((btn, i) => {
-		createUIButton(menu, {
-			x: startX,
-			y: startY + i * (btnH + gap),
+	function addMenuButton(index, text, icon, action, primary = false) {
+		return UI.createButton(menu, {
+			x: btnX,
+			y: btnY + index * (btnH + gap),
 			width: btnW,
 			height: btnH,
-			text: btn.text,
-			icon: btn.icon,
-			primary: btn.primary,
-			onClick: btn.action
+			text: text,
+			icon: icon,
+			primary: primary,
+			onClick: action
 		});
+	}
+
+	addMenuButton(0, 'New Game', 'play', function () {
+		playSound('menu_select');
+		_tutorial = false;
+		userPlayer = new playerObj();
+		genGameSeed();
+		startGameScene();
+	}, true);
+
+	addMenuButton(1, 'Continue', 'continue', function () {
+		playSound('menu_select');
+		_tutorial = false;
+		gameSeed = localStorage.lastSeed || gameSeed;
+		userPlayer = new playerObj();
+		startGameScene();
 	});
+
+	addMenuButton(2, 'Challenge', 'trophy', function () {
+		playSound('menu_select');
+		showChallengeMenu();
+
+	});
+
+	addMenuButton(3, 'Tutorial', 'book', function () {
+		playSound('menu_select');
+		_tutorial = true;
+		gameSeed = 11245;
+		userPlayer = new playerObj();
+		startGameScene();
+	});
+
+	addMenuButton(4, 'Statistics', 'chart', function () {
+
+		playSound('menu_select');
+
+	});
+
+	addMenuButton(5, 'Options', 'settings', function () {
+		playSound('menu_select');
+		popUpCreate('options');
+	});
+
+	HOLUI.Draw.text(
+		menu,
+		'', //Menu footer text
+		vw / 2,
+		panelY + panelH - 20,
+		{
+			fontSize: 9,
+			color: UI.Theme.colors.textMuted,
+			letterSpacing: 1,
+			anchor: { x: 0.5, y: 0.5 }
+		}
+	);
+
+	function showChallengeMenu() {
+		HoLEngine.clearMenu();
+		const seedW = panelW - 60;
+		const seedH = 42;
+		const seedX = panelX + 30;
+		const seedY = panelY + 155;
+
+		// Panel
+		HOLUI.Draw.background(menu, vw, vh);
+
+		HOLUI.Draw.panel(
+			menu,
+			panelX,
+			panelY,
+			panelW,
+			panelH
+		);
+
+		HOLUI.Draw.text(
+			menu,
+			'DAILY CHALLENGE',
+			vw / 2,
+			panelY + 50,
+			{
+				fontSize: 23,
+				bold: true,
+				letterSpacing: 2,
+				anchor: { x: 0.5, y: 0.5 }
+			}
+		);
+
+		HOLUI.Draw.text(
+			menu,
+			'ENTER A SEED OR PLAY TODAY\'S CHALLENGE',
+			vw / 2,
+			panelY + 85,
+			{
+				fontSize: 10,
+				color: UI.Theme.colors.textMuted,
+				anchor: { x: 0.5, y: 0.5 }
+			}
+		);
+
+		HOLUI.Draw.separator(
+			menu,
+			panelX + 25,
+			panelY + 110,
+			panelW - 50
+		);
+
+		HOLUI.Draw.panel(
+			menu,
+			seedX,
+			seedY,
+			seedW,
+			seedH,
+			{
+				fill: UI.Theme.colors.panelDark,
+				shadow: false
+			}
+		);
+
+		// DOM input positioned over the PixiJS panel
+		removeSeedInput();
+
+		$('#bodyContain').append(
+			'<input id="inputSeed" class="containsText inputText" type="text" />'
+		);
+
+		$('#inputSeed').css({
+			left: seedX + 10,
+			top: seedY + 7,
+			width: seedW - 20,
+			height: seedH - 14,
+			position: 'fixed',
+			zIndex: 110,
+			background: 'transparent',
+			border: 'none',
+			outline: 'none',
+			color: '#E5EAF0',
+			fontFamily: 'Arial',
+			fontSize: '16px',
+			textAlign: 'center'
+		}).val('DailyChallenge');
+
+		UI.createButton(menu, {
+			x: seedX,
+			y: panelY + 230,
+			width: seedW,
+			height: 48,
+			text: 'Start Challenge',
+			icon: 'play',
+			primary: true,
+
+			onClick: function () {
+				playSound('menu_select');
+				const newSeed = $('#inputSeed').val();
+				removeSeedInput();
+
+				if (!newSeed || newSeed === 'DailyChallenge') {
+					dailyChallange = true;
+					gameSeed = new Date()
+						.toISOString()
+						.substr(0, 10);
+				} else {
+					gameSeed = newSeed;
+					dailyChallange = false;
+				}
+				_tutorial = false;
+				userPlayer = new playerObj();
+				startGameScene();
+			}
+		});
+
+		UI.createButton(menu, {
+			x: seedX,
+			y: panelY + 290,
+			width: seedW,
+			height: 48,
+			text: 'Back',
+			icon: 'back',
+
+			onClick: function () {
+				playSound('menu_select');
+				removeSeedInput();
+				startMenuScene();
+			}
+		});
+	}
 }
 
 function initUi() {
@@ -440,77 +542,356 @@ function popUpCreate(type, data) {
 	}
 
 	if (type == 'endGame') {
-		$('#gamePopUp').css("visibility", "visible");
-		$('#gamePopUp').css('top', (vh * 0.05) + 'px');
-		$('#gamePopUp').css('left', (vw * 0.05) + 'px');
-		$('#gamePopUp').height(vh * 0.8);
-		$('#gamePopUp').width(vw * 0.9);
-		if (currentRoom == "x0y0z0") {
-			var isHome = true;
-			var lostClass = null;
-			var textLost = ['Home', 'Safe', 'At Base', 'Known', 'Found'];
-			textLost = textLost[Math.floor(Math.random() * textLost.length)];
-			var leavingMessage = "End game now to save your achivements. Or continue to try increase them but be <strong>WARNED</strong> if you get lost your achivements are lost with you!";
-		}
-		else {
-			var isHome = false;
-			var lostClass = "endGamePopUpTableColoured";
-			var textLost = ['LOST', 'AWOL', 'Missing', 'Lost', 'Unknown', 'Adrift', 'Disoriented', 'Vanished', 'Wandering', 'Wherabouts Unknown', 'Missing Presumed Dead', 'MIA', '???'];
-			textLost = textLost[Math.floor(Math.random() * textLost.length)];
-			var leavingMessage = "Lost? Cannot find your way? To many dead end corridors? Nothing looks farmilliar?<br /><br /> <strong>CAUTION</strong> all achivements from this exploration will be lost.";
-		}
-
-		var rank = getRank(userPlayer.score.actual);
-		var userPlayerSaved = JSON.parse(localStorage.playerSaveData);
-		var totalRank = getRank((parseInt(userPlayerSaved.score) + userPlayer.score.actual));
+		HOLUI.Popup.installStyles();
+		const isHome = currentRoom === 'x0y0z0';
+		const savedData = JSON.parse(
+			localStorage.playerSaveData || '{"score":0}'
+		);
+		const previousScore = parseInt(savedData.score, 10) || 0;
+		let textLost;
+		let leavingMessage;
 		if (isHome) {
-			$('#gamePopUp').html('<table id="endGamePopUpTable"><tr><th colspan="4"><strong>You have made it back to your starting room.</strong></th></tr><tr><td colspan="4"></td></tr><tr><td colspan="4"><hr></td></tr><tr><td colspan="2">Current Status:</td><td colspan="1" align="center" class="popUpValue ' + lostClass + ' ">' + textLost + '</td><td></td></tr><tr><td colspan="4"><hr></td></tr><tr><td colspan="3">Rooms explored:</td><td class="popUpValue">' + userPlayer.score.actual + '</td></tr><tr><td colspan="3">All time rooms explored:</td><td class="popUpValue">' + (parseInt(userPlayerSaved.score) + userPlayer.score.actual) + '</td></tr><tr><td colspan="4"></td></tr><tr><td colspan="3">Levels achieved this exploration:</td><td class="popUpValue">' + rank.currentLevel + '</td></tr><tr><td colspan="3">Rooms required to level up:</td><td class="popUpValue">' + rank.difference + '</td></tr><tr><td colspan="3">New overall rank:</td><td class="popUpValue">' + totalRank.currentLevel + '</td></tr><tr><td colspan="3">Rooms required to level up:</td><td class="popUpValue">' + totalRank.difference + '</td></tr><tr><td colspan="4"></td></tr><tr><td colspan="4"></td></tr><tr><td colspan="4"><hr></td></tr><tr><td colspan="4" align="center">' + leavingMessage + '</td></tr><tr id="popUpBtnRow"><td colspan="2" align="center" class="noBorder"><div class="popUpImgContain" id="popUpConBtnImg"></div></td><td class="noBorder"></td><td class="noBorder"><div class="popUpImgContain"  id="popUpEndBtnImg"></div></td></tr></table>');
+			const statuses = [
+				'Home',
+				'Safe',
+				'At Base',
+				'Known',
+				'Found'
+			];
+			textLost = statuses[
+				Math.floor(Math.random() * statuses.length)
+			];
+			leavingMessage =
+				'You have successfully returned to your starting room. ' +
+				'End your exploration now to save your achievements, ' +
+				'or continue exploring to improve your score.';
+		} else {
+			const statuses = [
+				'LOST',
+				'AWOL',
+				'Missing',
+				'Unknown',
+				'Adrift',
+				'Disoriented',
+				'Vanished',
+				'Wandering',
+				'Whereabouts Unknown',
+				'MIA',
+				'???'
+			];
+			textLost = statuses[
+				Math.floor(Math.random() * statuses.length)
+			];
+			leavingMessage =
+				'Lost? Cannot find your way? Too many dead-end corridors? ' +
+				'Nothing looks familiar?';
 		}
-		else {
-			rank = getRank(userPlayer.score.visible);
-			totalRank = getRank((parseInt(userPlayerSaved.score) + userPlayer.score.visible));
-			$('#gamePopUp').html('<table id="endGamePopUpTable"><tr><th colspan="4"><strong>Are you sure you are ready to leave?</strong></th></tr><b><tr><td colspan="4"></td></tr><tr><td colspan="4"><hr></td></tr><tr><td colspan="2">Current Status:</td><td colspan="1" align="center" class="popUpValue ' + lostClass + ' ">' + textLost + '</td><td></td></tr><tr><td colspan="4"><hr></td></tr><tr><td colspan="3">Rooms explored:</td><td class="popUpValue">' + userPlayer.score.visible + '</td></tr><tr><td colspan="3">All time rooms explored:</td><td class="popUpValue">' + (parseInt(userPlayerSaved.score) + userPlayer.score.visible) + '</td></tr><tr><td colspan="4"></td></tr><tr><td colspan="3">Level:</td><td class="popUpValue">' + rank.currentLevel + '</td></tr><tr><td colspan="3">Rooms required to level up:</td><td class="popUpValue">' + rank.difference + '</td></tr><tr><td colspan="3">New overall rank:</td><td class="popUpValue">' + totalRank.currentLevel + '</td></tr><tr><td colspan="3">Rooms required to level up:</td><td class="popUpValue">' + totalRank.difference + '</td></tr><tr><td colspan="4"></td></tr><tr><td colspan="4"></td></tr><tr><td colspan="4"><hr></td></tr><tr><td colspan="4" align="center">' + leavingMessage + '</td></tr><tr id="popUpBtnRow"><td colspan="2" class="noBorder"><div class="popUpImgContain" id="popUpConBtnImg"></div></td><td class="noBorder"></td><td class="noBorder"><div class="popUpImgContain"  id="popUpEndBtnImg"></div></td></tr></b></table>');
+		// Current exploration statistics
+		const roomsExplored = isHome
+			? userPlayer.score.actual
+			: userPlayer.score.visible;
+		const rank = getRank(roomsExplored);
+		const totalRooms = previousScore + roomsExplored;
+		const totalRank = getRank(totalRooms);
+		// Popup dimensions
+		const popup = $('#gamePopUp');
+		popup.css({
+			visibility: 'visible',
+			top: (vh * 0.05) + 'px',
+			left: (vw * 0.05) + 'px',
+			width: (vw * 0.9) + 'px',
+			height: (vh * 0.8) + 'px'
+		});
+		const statusClass = isHome ? 'home' : 'lost';
+		const title = isHome
+			? 'EXPLORATION COMPLETE'
+			: 'END EXPLORATION?';
+		const subtitle = isHome
+			? 'STARTING LOCATION SUCCESSFULLY REACHED'
+			: 'RETURN TO YOUR STARTING LOCATION TO SAVE YOUR PROGRESS';
+		const levelLabel = isHome
+			? 'Levels achieved this exploration'
+			: 'Current level';
+		const warning = isHome
+			? 'Your achievements will be saved when you end this exploration.'
+			: 'CAUTION: Ending this exploration will permanently discard all achievements earned during this run.';
+		const html = `
+			<div class="hol-popup-header">
+				<div class="hol-popup-title">
+					<i class="fa-solid ${isHome ? 'fa-house-circle-check' : 'fa-triangle-exclamation'} hol-popup-icon"></i>
+					${title}
+				</div>
+				<div class="hol-popup-subtitle">
+					${subtitle}
+				</div>
+			</div>
+			<div class="hol-popup-body">
+				<div class="hol-popup-status">
+					<span class="hol-popup-status-label">
+						Current status
+					</span>
+					<span class="hol-popup-badge ${statusClass}">
+						${textLost}
+					</span>
+				</div>
+				<div class="hol-popup-section-title">
+					Exploration statistics
+				</div>
+				<div class="hol-popup-stats">
+					<div class="hol-popup-stat">
+						<div class="hol-popup-stat-label">
+							Rooms explored
+						</div>
+						<div class="hol-popup-stat-value highlight">
+							${roomsExplored}
+						</div>
+					</div>
+					<div class="hol-popup-stat">
+						<div class="hol-popup-stat-label">
+							All-time rooms explored
+						</div>
+						<div class="hol-popup-stat-value">
+							${totalRooms}
+						</div>
+					</div>
+					<div class="hol-popup-stat">
+						<div class="hol-popup-stat-label">
+							${levelLabel}
+						</div>
+						<div class="hol-popup-stat-value">
+							${rank.currentLevel}
+						</div>
+					</div>
+					<div class="hol-popup-stat">
+						<div class="hol-popup-stat-label">
+							Rooms until next level
+						</div>
+						<div class="hol-popup-stat-value">
+							${rank.difference}
+						</div>
+					</div>
+					<div class="hol-popup-stat">
+						<div class="hol-popup-stat-label">
+							New overall rank
+						</div>
+						<div class="hol-popup-stat-value highlight">
+							${totalRank.currentLevel}
+						</div>
+					</div>
+					<div class="hol-popup-stat">
+						<div class="hol-popup-stat-label">
+							Overall rooms until next level
+						</div>
+						<div class="hol-popup-stat-value">
+							${totalRank.difference}
+						</div>
+					</div>
+				</div>
+				<div class="hol-popup-message">
+					<i class="fa-solid fa-circle-info hol-popup-icon"></i>
+					${leavingMessage}
+				</div>
+				<div class="hol-popup-warning">
+					<i class="fa-solid fa-triangle-exclamation"></i>
+					${warning}
+				</div>
+			</div>
+			<div class="hol-popup-footer">
+				<button
+					type="button"
+					id="popUpConBtnImg"
+					class="hol-popup-button popUpImgContain"
+				>
+					<i class="fa-solid fa-arrow-right"></i>
+					Continue Exploring
+				</button>
+				<button
+					type="button"
+					id="popUpEndBtnImg"
+					class="hol-popup-button danger popUpImgContain"
+				>
+					<i class="fa-solid fa-door-closed"></i>
+					End Game
+				</button>
+			</div>
+		`;
+		popup.html(html);
+		mobileFontSize();
+	} else if (type == 'userFound') {
+		HOLUI.Popup.installStyles();
+		data = data || {};
+		const userName = data.userName || '';
+		const deviceUUID = data.deviceUUID || '';
+		// Escape values before inserting them into HTML attributes.
+		function escapeHTML(value) {
+			return String(value)
+				.replace(/&/g, '&amp;')
+				.replace(/</g, '&lt;')
+				.replace(/>/g, '&gt;')
+				.replace(/"/g, '&quot;')
+				.replace(/'/g, '&#039;');
 		}
-
-		$('#popUpEndBtnImg').height(_tileSize);
-		$('#popUpConBtnImg').height(_tileSize);
-		$('#popUpBtnRow').height(_tileSize + 2);
+		const popup = $('#gamePopUp');
+		const popupW = Math.min(460, vw - 32);
+		popup.css({
+			visibility: 'visible',
+			top: '50%',
+			left: '50%',
+			width: popupW + 'px',
+			height: 'auto',
+			maxHeight: (vh * 0.8) + 'px',
+			transform: 'translate(-50%, -50%)'
+		});
+		const html = `
+			<div class="hol-popup-header">
+				<div class="hol-popup-title">
+					<i class="fa-solid fa-user-circle hol-popup-icon"></i>
+					USER IDENTIFICATION
+				</div>
+				<div class="hol-popup-subtitle">
+					BUILDING ACCESS MANAGEMENT
+				</div>
+			</div>
+			<div class="hol-popup-body">
+				<div class="hol-popup-info">
+					This device already has a user profile associated
+					with it. You can continue using the existing
+					username or change it.
+				</div>
+				<div class="hol-popup-form-row">
+					<label
+						class="hol-popup-form-label"
+						for="inputLoginUsername"
+					>
+						Username
+					</label>
+					<input
+						id="inputLoginUsername"
+						class="hol-popup-input inputFormSQL"
+						type="text"
+						maxlength="50"
+						value="${escapeHTML(userName)}"
+						autocomplete="username"
+					/>
+					<input
+						id="inputLoginUUID"
+						class="inputFormSQL"
+						type="hidden"
+						value="${escapeHTML(deviceUUID)}"
+					/>
+				</div>
+				<div class="hol-popup-message">
+					<i class="fa-solid fa-circle-info hol-popup-icon"></i>
+					Your username is used to identify your exploration
+					records and statistics.
+				</div>
+			</div>
+			<div class="hol-popup-footer">
+				<input
+					id="inputLoginSubmitYes"
+					type="button"
+					class="hol-popup-button primary"
+					value="Continue"
+				/>
+				<input
+					id="inputLoginSubmitNo"
+					type="button"
+					class="hol-popup-button"
+					value="Change Username"
+				/>
+			</div>
+		`;
+		popup.html(html);
+		mobileFontSize();
 	}
 	else if (type == 'hintRoom') {
-		$('#gamePopUp').css("visibility", "visible");
-		$('#gamePopUp').css('top', (vh * 0.33) + 'px');
-		$('#gamePopUp').css('left', (vw * 0.05) + 'px');
-		$('#gamePopUp').height(vh * 0.15);
-		$('#gamePopUp').width(vw * 0.9);
-
-		var visited = (rooms[currentRoom].visited);
-		if (visited == 1) {
-			$('#gamePopUp').html('<center><b>This is the FIRST time this room has been visited.</b></center>');
-		}
-		else {
-			$('#gamePopUp').html('<center><b>This room HAS been visited previously.</b></center>');
-		}
-	}
-	else if (type == 'userFound') {
-		$('#gamePopUp').css("visibility", "visible");
-		$('#gamePopUp').css('top', (vh * 0.25) + 'px');
-		$('#gamePopUp').css('left', (vw * 0.05) + 'px');
-		$('#gamePopUp').height(vh);
-		$('#gamePopUp').width(vw * 0.5);
-		if (typeof data === 'undefined') {
-			data = { userName: "", deviceUUID: "" };
-		} else {
-			if (typeof data.userName === 'undefined') data.userName = "";
-			if (typeof data.deviceUUID === 'undefined') data.deviceUUID = "";
-		}
-		var html = '<table id="inputLoginForm"><tr><td colspan="2"><p class="containsTextNormalSmall">This device has the following user name associated with it.</p></td></tr><tr><td class="containsTextNormal">Username: </td><td><input id="inputLoginUsername" class="inputFormSQL" type="text" value="' + data.username + '"/><input id="inputLoginUUID" class="inputFormSQL" type="hidden" value="' + data.deviceUUID + '"/></td></tr><tr><td colspan="2"><p class="containsTextNormalSmall">Click Continue to keep using this name or Change to update your username.</p></td></tr><tr><td><center><input id="inputLoginSubmitYes" type="button" class="containsTextNormal" value="Continue" /><input id="inputLoginSubmitNo" type="button" class="containsTextNormal" value="Change" /></center></td></tr></table>';
-		$('#gamePopUp').html(html);
-		$('#gamePopUp').width($('#inputLoginForm').width() * 1.1);
-		$('#gamePopUp').height($('#inputLoginForm').height() * 1.5);
-		$('#gamePopUp').css('top', ((vh / 2) - ($('#gamePopUp').height() / 2)) + 'px');
-		$('#gamePopUp').css('left', ((vw / 2) - ($('#gamePopUp').width() / 2)) + 'px');
-	}
-	else if (type == 'register') {
+		HOLUI.Popup.installStyles();
+		const visited = rooms[currentRoom].visited;
+		const firstVisit = (visited == 1);
+		const popup = $('#gamePopUp');
+		const popupW = Math.min(520, vw * 0.9);
+		const popupH = Math.min(160, vh * 0.25);
+		popup.css({
+			visibility: 'visible',
+			top: ((vh - popupH) / 2) + 'px',
+			left: ((vw - popupW) / 2) + 'px',
+			width: popupW + 'px',
+			height: 'auto',
+			maxHeight: 'none',
+			transform: 'none'
+		});
+		const title = firstVisit
+			? 'NEW ROOM DISCOVERED'
+			: 'ROOM RECORD FOUND';
+		const message = firstVisit
+			? 'This is the first time this room has been visited.'
+			: 'This room has been visited previously.';
+		const icon = firstVisit
+			? 'fa-door-open'
+			: 'fa-clock-rotate-left';
+		const status = firstVisit
+			? 'FIRST VISIT'
+			: 'PREVIOUSLY VISITED';
+		const color = firstVisit
+			? '#50A879'
+			: '#75B9E5';
+		const html = `
+			<div class="hol-popup-header"
+				style="padding: 16px 22px;">
+				<div class="hol-popup-title"
+					style="font-size: 16px;">
+					<i class="fa-solid ${icon}"
+					style="color: ${color}; margin-right: 10px;">
+					</i>
+					${title}
+				</div>
+			</div>
+			<div class="hol-popup-body"
+				style="padding: 20px 22px;">
+				<div style="
+					display: flex;
+					align-items: center;
+					gap: 15px;
+				">
+					<div style="
+						width: 42px;
+						height: 42px;
+						flex-shrink: 0;
+						display: flex;
+						align-items: center;
+						justify-content: center;
+						background: #17212D;
+						border: 1px solid ${color};
+						border-radius: 5px;
+						color: ${color};
+						font-size: 20px;
+					">
+						<i class="fa-solid ${icon}"></i>
+					</div>
+					<div style="flex: 1;">
+						<div style="
+							font-size: 14px;
+							font-weight: bold;
+							color: #E5EAF0;
+							margin-bottom: 6px;
+						">
+							${message}
+						</div>
+					</div>
+					<div class="hol-popup-badge"
+						style="
+							background: #17212D;
+							color: ${color};
+							border: 1px solid ${color};
+						">
+						${status}
+					</div>
+				</div>
+			</div>
+		`;
+		popup.html(html);
+		mobileFontSize();
+	} else if (type == 'register') {
 		$('#gamePopUp').css("visibility", "visible");
 		$('#gamePopUp').css('top', (vh * 0.25) + 'px');
 		$('#gamePopUp').css('left', (vw * 0.05) + 'px');

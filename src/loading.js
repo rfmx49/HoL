@@ -55,15 +55,18 @@ function startLoadingScene() {
 		if (loadedCount >= total) {
 			sliceAllTextures(baseTextures);
 			loadSounds();
-			startMenuScene();
+			document.fonts.load('900 20px "Font Awesome 6 Free"')
+				.then(() => {
+					startMenuScene();
+				});
 		}
 	}
 
 	for (var i = 0; i < imagePaths.length; i++) {
-		(function(relPath) {
-			PIXI.Assets.load(imgPrefix + relPath).then(function(tex) {
+		(function (relPath) {
+			PIXI.Assets.load(imgPrefix + relPath).then(function (tex) {
 				onAssetLoaded(relPath, tex);
-			}, function(err) {
+			}, function (err) {
 				console.warn("Failed to load asset:", relPath, err);
 				loadedCount++;
 				if (loadedCount >= total) {
@@ -77,20 +80,6 @@ function startLoadingScene() {
 }
 
 function sliceAllTextures(bt) {
-	if (bt["ui/menuItems.png"]) {
-		HoLEngine.sliceSheet(bt["ui/menuItems.png"], 340, 80, {
-			"menu_newGame": [0, 0],
-			"menu_continueGame": [0, 1],
-			"menu_helpInfo": [0, 2],
-			"menu_back": [0, 3],
-			"menu_start": [0, 4],
-			"menu_challange": [0, 5],
-			"menu_endGame": [0, 6],
-			"menu_options": [0, 7],
-			"menu_stats": [0, 8]
-		});
-	}
-
 	if (bt["rooms/spritesheetx2.png"]) {
 		HoLEngine.sliceSheet(bt["rooms/spritesheetx2.png"], 100, 100, {
 			"wall_corner_out": [0, 4],
@@ -98,7 +87,6 @@ function sliceAllTextures(bt) {
 			"wall_straight": [3, 4],
 			"door_frame": [4, 4]
 		});
-		// Isolate floor tiles onto standalone textures to prevent WebGL edge bleeding
 		HoLEngine.sliceSheet(bt["rooms/spritesheetx2.png"], 100, 100, {
 			"floor_1": [1, 1],
 			"floor_2": [1, 2],
