@@ -13,11 +13,11 @@ function makeMenuButton(texKey, x, y, w, h, onClick) {
 	btn.eventMode = 'static';
 	btn.cursor = 'pointer';
 	btn.alpha = 0.92;
-	btn.on('pointerover', function() {
+	btn.on('pointerover', function () {
 		btn.alpha = 1.0;
 		btn.tint = 0xfff3d6;
 	});
-	btn.on('pointerout', function() {
+	btn.on('pointerout', function () {
 		btn.alpha = 0.92;
 		btn.tint = 0xffffff;
 	});
@@ -26,135 +26,156 @@ function makeMenuButton(texKey, x, y, w, h, onClick) {
 }
 
 function startMenuScene() {
+
 	HoLEngine.currentScene = 'Menu';
 	HoLEngine.clearMenu();
 	HoLEngine.clearWorld();
 	HoLEngine.clearHud();
+
 	HoLEngine.setAtmosphereEnabled(false);
 	removeSeedInput();
 
-	var vw = HoLEngine.getWidth();
-	var vh = HoLEngine.getHeight();
-	var btnW = _tileSize * 6;
-	var btnH = _tileSize * 1;
-	var gap = Math.max(12, Math.round(_tileSize * 0.25));
-	var startX = Math.round((vw - btnW) / 2);
-	var totalH = btnH * 6 + gap * 5;
-	var startY = Math.max(Math.round(_tileSize * 1.4), Math.round((vh - totalH) / 2 + _tileSize * 0.5));
+	const vw = HoLEngine.getWidth();
+	const vh = HoLEngine.getHeight();
 
-	// Atmospheric Title
-	var title = new PIXI.Text('HOUSE OF LEAVES', {
-		fontFamily: 'WarenhausTypenhebelStandard, Georgia, serif',
-		fontSize: Math.max(22, Math.round(_tileSize * 0.55)),
-		fill: 0x3b6ea5,
-		letterSpacing: 4,
-		dropShadow: true,
-		dropShadowColor: 0x000000,
-		dropShadowBlur: 8,
-		dropShadowDistance: 2
+	const menu = HoLEngine.layers.menu;
+
+	// Background
+	UIDraw.background(menu, vw, vh);
+
+	// Main panel
+	const panelW = Math.min(vw * 0.36, 460);
+	const panelH = 490;
+
+	const panelX = (vw - panelW) / 2;
+	const panelY = (vh - panelH) / 2;
+
+	UIDraw.panel(
+		menu,
+		panelX,
+		panelY,
+		panelW,
+		panelH
+	);
+
+	// Header
+	const title = new PIXI.Text('HOUSE OF LEAVES', {
+		fontFamily: 'Arial',
+		fontSize: 28,
+		fontWeight: 'bold',
+		fill: UITheme.colors.text,
+		letterSpacing: 3
 	});
+
 	title.anchor.set(0.5);
 	title.x = vw / 2;
-	title.y = startY - Math.round(_tileSize * 0.85);
-	HoLEngine.layers.menu.addChild(title);
+	title.y = panelY + 45;
 
-	var newGameBtn = makeMenuButton('menu_newGame', startX, startY, btnW, btnH, function() {
-		playSound("menu_select");
-		_tutorial = false;
-		userPlayer = new playerObj();
-		genGameSeed();
-		startGameScene();
-	});
+	menu.addChild(title);
 
-	var conGameBtn = makeMenuButton('menu_continueGame', startX, newGameBtn.y + btnH + gap, btnW, btnH, function() {
-		playSound("menu_select");
-		_tutorial = false;
-		gameSeed = localStorage.lastSeed || gameSeed;
-		userPlayer = new playerObj();
-		startGameScene();
-	});
+	const subtitle = new PIXI.Text(
+		'BUILDING EXPLORATION SYSTEM',
+		{
+			fontFamily: 'Arial',
+			fontSize: 10,
+			fill: UITheme.colors.textMuted,
+			letterSpacing: 2
+		}
+	);
 
-	var statGameChallangeBtn = makeMenuButton('menu_challange', startX, conGameBtn.y + btnH + gap, btnW, btnH, function() {
-		playSound("menu_select");
-		_tutorial = false;
-		HoLEngine.clearMenu();
-		HoLEngine.layers.menu.addChild(title);
+	subtitle.anchor.set(0.5);
+	subtitle.x = vw / 2;
+	subtitle.y = panelY + 75;
 
-		var seedW = _tileSize * 6;
-		var seedH = _tileSize * 2;
-		var seedX = startX;
-		var seedY = startY - Math.round(btnH * 0.6);
+	menu.addChild(subtitle);
 
-		var menuSeedSprite = new PIXI.Sprite(HoLEngine.textures.menu_enterSeed || PIXI.Texture.WHITE);
-		menuSeedSprite.x = seedX;
-		menuSeedSprite.y = seedY;
-		menuSeedSprite.width = seedW;
-		menuSeedSprite.height = seedH;
-		HoLEngine.layers.menu.addChild(menuSeedSprite);
+	UIDraw.separator(
+		menu,
+		panelX + 25,
+		panelY + 100,
+		panelW - 50
+	);
 
-		// Position DOM text input over seed sprite
-		removeSeedInput();
-		var inputX = seedX + seedW * 0.165;
-		var inputY = seedY + seedH * 0.50;
-		$('#bodyContain').append('<input id="inputSeed" class="containsText inputText" type="text" />');
-		$('#inputSeed').css({
-			left: inputX + 'px',
-			top: inputY + 'px',
-			width: (seedW * 0.66) + 'px',
-			height: (_tileSize / 2) + 'px',
-			position: 'fixed',
-			zIndex: 110
-		}).val('DailyChallange');
+	// Buttons
+	const btnW = panelW - 60;
+	const btnH = 48;
+	const gap = 12;
 
-		var startBtn = makeMenuButton('menu_start', startX, conGameBtn.y, btnW, btnH, function() {
-			playSound("menu_select");
-			var newSeed = $('#inputSeed').val();
-			removeSeedInput();
-			if ((newSeed == "") || (newSeed == "DailyChallange")) {
-				dailyChallange = true;
-				gameSeed = new Date().toISOString().substr(0, 10);
+	const startX = panelX + 30;
+	const startY = panelY + 125;
+
+	const buttons = [
+		{
+			text: 'New Game',
+			icon: faPlay,
+			primary: true,
+			action: () => {
+				playSound('menu_select');
+				_tutorial = false;
+				userPlayer = new playerObj();
+				genGameSeed();
+				startGameScene();
 			}
-			else {
-				gameSeed = newSeed;
-				dailyChallange = false;
+		},
+		{
+			text: 'Continue',
+			icon: faRotateRight,
+			action: () => {
+				playSound('menu_select');
+				_tutorial = false;
+				gameSeed = localStorage.lastSeed || gameSeed;
+				userPlayer = new playerObj();
+				startGameScene();
 			}
-			userPlayer = new playerObj();
-			startGameScene();
+		},
+		{
+			text: 'Challenge',
+			icon: faTrophy,
+			action: () => {
+				playSound('menu_select');
+				// Open challenge submenu
+			}
+		},
+		{
+			text: 'Tutorial',
+			icon: faBookOpen,
+			action: () => {
+				playSound('menu_select');
+				_tutorial = true;
+				gameSeed = 11245;
+				userPlayer = new playerObj();
+				startGameScene();
+			}
+		},
+		{
+			text: 'Statistics',
+			icon: faChartColumn,
+			action: () => {
+				playSound('menu_select');
+			}
+		},
+		{
+			text: 'Options',
+			icon: faGear,
+			action: () => {
+				playSound('menu_select');
+				popUpCreate('options');
+			}
+		}
+	];
+
+	buttons.forEach((btn, i) => {
+		createUIButton(menu, {
+			x: startX,
+			y: startY + i * (btnH + gap),
+			width: btnW,
+			height: btnH,
+			text: btn.text,
+			icon: btn.icon,
+			primary: btn.primary,
+			onClick: btn.action
 		});
-
-		var backBtn = makeMenuButton('menu_back', startX, conGameBtn.y + btnH + gap, btnW, btnH, function() {
-			playSound("menu_select");
-			removeSeedInput();
-			startMenuScene();
-		});
-
-		HoLEngine.layers.menu.addChild(startBtn);
-		HoLEngine.layers.menu.addChild(backBtn);
 	});
-
-	var tutorialGameBtn = makeMenuButton('menu_helpInfo', startX, statGameChallangeBtn.y + btnH + gap, btnW, btnH, function() {
-		playSound("menu_select");
-		_tutorial = true;
-		gameSeed = 11245;
-		userPlayer = new playerObj();
-		startGameScene();
-	});
-
-	var statsGameBtn = makeMenuButton('menu_stats', startX, tutorialGameBtn.y + btnH + gap, btnW, btnH, function() {
-		playSound("menu_select");
-	});
-
-	var optionsGameBtn = makeMenuButton('menu_options', startX, statsGameBtn.y + btnH + gap, btnW, btnH, function() {
-		playSound("menu_select");
-		popUpCreate('options');
-	});
-
-	HoLEngine.layers.menu.addChild(newGameBtn);
-	HoLEngine.layers.menu.addChild(conGameBtn);
-	HoLEngine.layers.menu.addChild(statGameChallangeBtn);
-	HoLEngine.layers.menu.addChild(tutorialGameBtn);
-	HoLEngine.layers.menu.addChild(statsGameBtn);
-	HoLEngine.layers.menu.addChild(optionsGameBtn);
 }
 
 function initUi() {
@@ -170,7 +191,7 @@ function initUi() {
 
 	theDarknessInit();
 
-	setTimeout(function() {
+	setTimeout(function () {
 		initFooter();
 		initScore();
 		footerChange();
@@ -187,7 +208,7 @@ function initFooter() {
 	btnHintDoors.height = _tileSize * 1.5;
 	btnHintDoors.eventMode = 'static';
 	btnHintDoors.cursor = 'pointer';
-	btnHintDoors.on('pointerup', function() {
+	btnHintDoors.on('pointerup', function () {
 		hintShowDoors();
 		footerChange();
 	});
@@ -201,7 +222,7 @@ function initFooter() {
 	btnHintRoom.height = _tileSize * 1.5;
 	btnHintRoom.eventMode = 'static';
 	btnHintRoom.cursor = 'pointer';
-	btnHintRoom.on('pointerup', function() {
+	btnHintRoom.on('pointerup', function () {
 		hintShowRoom();
 		footerChange();
 	});
@@ -215,7 +236,7 @@ function initFooter() {
 	btnHome.height = _tileSize * 1.5;
 	btnHome.eventMode = 'static';
 	btnHome.cursor = 'pointer';
-	btnHome.on('pointerup', function() {
+	btnHome.on('pointerup', function () {
 		popUpCreate("endGame");
 	});
 	HoLEngine.layers.hud.addChild(btnHome);
@@ -259,7 +280,7 @@ function fadeView(options) {
 	overlay.visible = true;
 	overlay.alpha = options.alpha.start;
 
-	HoLEngine.tween(overlay, { alpha: options.alpha.end }, options.fadeTime, function() {
+	HoLEngine.tween(overlay, { alpha: options.alpha.end }, options.fadeTime, function () {
 		if (options.alpha.end === 0 && !options.toggle.active) {
 			overlay.visible = false;
 		}
@@ -268,7 +289,7 @@ function fadeView(options) {
 			var delay = options.toggle.delay;
 			var restartEnd = options.alpha.start;
 			var restartStart = options.alpha.end;
-			setTimeout(function() {
+			setTimeout(function () {
 				fadeView({ alpha: { start: restartStart, end: restartEnd }, fadeTime: restartTime });
 			}, delay);
 		}
@@ -302,14 +323,14 @@ function changeHomeButton(state) {
 }
 
 function footerChange() {
-	setTimeout(function() {
+	setTimeout(function () {
 		updateDoorHints(userPlayer.hints.door);
 		updateRoomHints(userPlayer.hints.room);
 	}, 150);
 }
 
 function popUpClickHandlers() {
-	$("#gamePopUp").on('mouseup', '#popUpEndBtnImg', function() {
+	$("#gamePopUp").on('mouseup', '#popUpEndBtnImg', function () {
 		fadeView({ alpha: { start: 1, end: 0 }, fadeTime: 500 });
 		console.log("clicked endGame");
 		popUpDestroy();
@@ -332,41 +353,41 @@ function popUpClickHandlers() {
 		startMenuScene();
 	});
 
-	$("#gamePopUp").on('mouseup', '#popUpConBtnImg', function() {
+	$("#gamePopUp").on('mouseup', '#popUpConBtnImg', function () {
 		fadeView({ alpha: { start: 1, end: 0 }, fadeTime: 500 });
 		console.log("clicked Continue Game");
 		popUpDestroy();
 	});
 
-	$("#gamePopUp").on('mouseup', '#inputLoginRegisterForm', function() {
+	$("#gamePopUp").on('mouseup', '#inputLoginRegisterForm', function () {
 		fadeView({ alpha: { start: 1, end: 0 }, fadeTime: 500 });
 		popUpDestroy();
 		popUpCreate('register');
 	});
 
-	$("#gamePopUp").on('mouseup', '#inputLoginSubmitYes', function() {
+	$("#gamePopUp").on('mouseup', '#inputLoginSubmitYes', function () {
 		popUpDestroy();
 	});
-	$("#gamePopUp").on('mouseup', '#inputLoginSubmitNo', function() {
+	$("#gamePopUp").on('mouseup', '#inputLoginSubmitNo', function () {
 		getLogin();
 	});
 
-	$("#gamePopUp").on('mouseup', '#inputRegisterLoginForm', function() {
+	$("#gamePopUp").on('mouseup', '#inputRegisterLoginForm', function () {
 		fadeView({ alpha: { start: 1, end: 0 }, fadeTime: 500 });
 		popUpDestroy();
 		popUpCreate('login');
 	});
 
-	$("#gamePopUp").on('mouseup', '#inputRegisterSubmit', function() {
+	$("#gamePopUp").on('mouseup', '#inputRegisterSubmit', function () {
 		getRegister();
 	});
 
-	$("#gamePopUp").on('mouseup', '#inputRegisterClose', function() {
+	$("#gamePopUp").on('mouseup', '#inputRegisterClose', function () {
 		fadeView({ alpha: { start: 0.5, end: 0 }, fadeTime: 300 });
 		popUpDestroy();
 	});
 
-	$("#gamePopUpStatus").on('mouseup', '#statusConfirm', function() {
+	$("#gamePopUpStatus").on('mouseup', '#statusConfirm', function () {
 		popUpStatusDestroy();
 	});
 }
@@ -412,7 +433,7 @@ function popUpCreate(type, data) {
 	fadeView({ alpha: { start: 0, end: 0.5 }, fadeTime: 300 });
 	if (HoLEngine.fadeState.overlay) {
 		HoLEngine.fadeState.overlay.eventMode = 'static';
-		HoLEngine.fadeState.overlay.on('pointerup', function() {
+		HoLEngine.fadeState.overlay.on('pointerup', function () {
 			fadeView({ alpha: { start: 0.5, end: 0 }, fadeTime: 300 });
 			popUpDestroy();
 		});
@@ -625,7 +646,7 @@ function hideAccounts() {
 }
 
 function accountsClickHandlers() {
-	$("#accountsContainer").on('mouseup', '#accountsRegister', function() {
+	$("#accountsContainer").on('mouseup', '#accountsRegister', function () {
 		if (typeof localStorage.username !== 'undefined') {
 			popUpCreate('register', { "userName": localStorage.username });
 		} else {
@@ -633,7 +654,7 @@ function accountsClickHandlers() {
 		}
 	});
 
-	$("#accountsContainer").on('mouseup', '#accountsLogout', function() {
+	$("#accountsContainer").on('mouseup', '#accountsLogout', function () {
 		sessionStorage.removeItem('username');
 		displayAccounts();
 	});
