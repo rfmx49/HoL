@@ -1,0 +1,29 @@
+const UITheme = {
+    colors: {
+        background: 0x101820,
+        panel: 0x202C3A,
+        panelLight: 0x2D3C4D,
+        panelDark: 0x17212D,
+
+        primary: 0x397EAD,
+        primaryHover: 0x4B9BD0,
+
+        border: 0x536477,
+        borderLight: 0x8193A5,
+
+        text: 0xE5EAF0,
+        textMuted: 0xA7B3C0,
+
+        success: 0x50A879,
+        warning: 0xD7A13B,
+        danger: 0xC94B4B
+    },
+
+    fonts: {
+        heading: 'Arial',
+        body: 'Arial'
+    },
+
+    radius: 5,
+    borderWidth: 1
+};
